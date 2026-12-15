@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{REPORT_TITLE}}</title>
+<!--
+==========================================================================
+ 投标/审标检查报告 · 唯一模板（Single Source of Truth）
+--------------------------------------------------------------------------
+ 用法：整份复制 → 替换全部 {{占位符}} → 在「正文区」按需增删 section。
+      不要另写 CSS、不要引入外部样式表、不要用内联 style 上色。
+ 校验：python3 scripts/report_style_check.py <产物.html>
+       检查点：令牌白名单 / 类名白名单 / 禁用内联色值 / 占位符残留 / 必需结构 / 标签配平
+ 维护：改样式只改本文件的 style 块（注意：模板注释内不要出现 style 标签字面量，
+      否则会干扰脚本对样式块的截取），禁止在产物里单点改色。
+==========================================================================
+-->
+<style>
+/* ===== 设计令牌（唯一色板，禁止在正文里写死颜色）===== */
+:root{
+  --danger:#dc2626; --danger-bg:#fef2f2; --danger-bd:#fecaca;
+  --warn:#b45309;   --warn-bg:#fffbeb;   --warn-bd:#fde68a;
+  --ok:#15803d;     --ok-bg:#f0fdf4;     --ok-bd:#bbf7d0;
+  --info:#1d4ed8;   --info-bg:#eff6ff;   --info-bd:#bfdbfe;
+
+  --ink:#1e293b;      /* 正文 */
+  --ink-2:#475569;    /* 次要 */
+  --ink-3:#94a3b8;    /* 弱化 */
+  --bg:#f1f5f9;       /* 页面底 */
+  --card:#ffffff;     /* 卡片 */
+  --line:#e2e8f0;     /* 描边 */
+  --line-2:#f1f5f9;   /* 浅分隔 */
+
+  --radius:12px; --radius-sm:8px; --radius-xs:6px;
+  --font:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",sans-serif;
+  --mono:"SF Mono",Menlo,Consolas,"Courier New",monospace;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--font); font-size:14px; line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:900px; margin:0 auto; padding:28px 16px 40px}
+
+/* ===== 报告头 ===== */
+.rpt-head{
+  background:var(--card); border:1px solid var(--line);
+  border-radius:var(--radius); padding:20px 24px; margin-bottom:14px;
+}
+.rpt-title{margin:0 0 10px; font-size:20px; font-weight:700; letter-spacing:.2px}
+.rpt-meta{display:flex; flex-wrap:wrap; gap:8px}
+.meta-item{
+  font-size:12.5px; color:var(--ink-2); background:var(--bg);
+  padding:3px 10px; border-radius:var(--radius-xs);
+}
+.meta-item b{color:var(--ink); font-weight:600}
+
+/* ===== KPI 总览行 ===== */
+.kpi-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(128px,1fr)); gap:10px; margin-bottom:14px}
+.kpi{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius-sm);
+  padding:12px 14px; text-align:center;
+}
+.kpi-num{font-size:22px; font-weight:700; line-height:1.2; font-variant-numeric:tabular-nums}
+.kpi-lbl{font-size:12px; color:var(--ink-3); margin-top:2px}
+.kpi.danger .kpi-num{color:var(--danger)}
+.kpi.warn   .kpi-num{color:var(--warn)}
+.kpi.ok     .kpi-num{color:var(--ok)}
+.kpi.info   .kpi-num{color:var(--info)}
+
+/* ===== 一句话结论 ===== */
+.verdict{
+  background:var(--info-bg); border:1px solid var(--info-bd); border-left:4px solid var(--info);
+  border-radius:var(--radius-sm); padding:14px 18px; margin-bottom:20px;
+}
+.verdict .vh{font-weight:700; font-size:13px; color:var(--info); margin-bottom:4px}
+.verdict.danger{background:var(--danger-bg); border-color:var(--danger-bd); border-left-color:var(--danger)}
+.verdict.danger .vh{color:var(--danger)}
+.verdict.warn{background:var(--warn-bg); border-color:var(--warn-bd); border-left-color:var(--warn)}
+.verdict.warn .vh{color:var(--warn)}
+.verdict.ok{background:var(--ok-bg); border-color:var(--ok-bd); border-left-color:var(--ok)}
+.verdict.ok .vh{color:var(--ok)}
+
+/* ===== 章节 ===== */
+.sec{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  padding:20px 24px; margin-bottom:14px;
+}
+.sec>h2{
+  margin:0 0 14px; font-size:16px; font-weight:700;
+  border-left:4px solid var(--info); padding-left:10px; line-height:1.4;
+}
+.sec>h3{margin:18px 0 8px; font-size:14px; font-weight:700; color:var(--ink)}
+.sec p{margin:8px 0}
+.sec p:first-child{margin-top:0}
+.sec p:last-child{margin-bottom:0}
+
+/* ===== 提示框 ===== */
+.box{
+  border-radius:var(--radius-sm); padding:12px 16px; margin:10px 0;
+  border:1px solid var(--line); background:var(--bg);
+}
+.box .bh{font-weight:700; font-size:13px; margin-bottom:4px}
+.box.danger{background:var(--danger-bg); border-color:var(--danger-bd)}
+.box.danger .bh{color:var(--danger)}
+.box.warn{background:var(--warn-bg); border-color:var(--warn-bd)}
+.box.warn .bh{color:var(--warn)}
+.box.ok{background:var(--ok-bg); border-color:var(--ok-bd)}
+.box.ok .bh{color:var(--ok)}
+.box.info{background:var(--info-bg); border-color:var(--info-bd)}
+.box.info .bh{color:var(--info)}
+
+/* ===== 状态标签 ===== */
+.tag{
+  display:inline-block; padding:1px 8px; border-radius:var(--radius-xs);
+  font-size:12px; font-weight:600; white-space:nowrap;
+  background:var(--bg); color:var(--ink-2); border:1px solid var(--line);
+}
+.tag.danger{background:var(--danger-bg); color:var(--danger); border-color:var(--danger-bd)}
+.tag.warn{background:var(--warn-bg); color:var(--warn); border-color:var(--warn-bd)}
+.tag.ok{background:var(--ok-bg); color:var(--ok); border-color:var(--ok-bd)}
+.tag.info{background:var(--info-bg); color:var(--info); border-color:var(--info-bd)}
+
+/* ===== 数据表 ===== */
+table.data{width:100%; border-collapse:collapse; font-size:13px; margin:10px 0}
+table.data th{
+  background:var(--bg); color:var(--ink); font-weight:600;
+  border:1px solid var(--line); padding:8px 10px; text-align:left;
+}
+table.data td{border:1px solid var(--line); padding:8px 10px; vertical-align:top}
+table.data td.c,table.data th.c{text-align:center}
+table.data tr.hi td{background:var(--danger-bg)}
+.table-scroll{width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch}
+.table-scroll>table{min-width:560px}
+
+/* ===== 清单 ===== */
+ol.steps,ul.list{margin:8px 0; padding-left:22px}
+ol.steps li,ul.list li{margin:5px 0}
+
+/* ===== 修改动作卡 ===== */
+.fix{
+  border-left:4px solid var(--warn); background:var(--warn-bg);
+  border-radius:0 var(--radius-sm) var(--radius-sm) 0;
+  padding:10px 14px; margin:8px 0;
+}
+.fix-h{font-weight:700; font-size:13px; color:var(--warn)}
+.fix code{background:rgba(0,0,0,.05)}
+
+/* ===== 行内元素 ===== */
+code{
+  font-family:var(--mono); font-size:12.5px; background:var(--line-2);
+  padding:1px 5px; border-radius:4px; color:#0f172a;
+}
+.small{font-size:12.5px; color:var(--ink-3); line-height:1.6}
+.hl{background:var(--warn-bg); padding:0 3px; border-radius:3px}
+hr.sep{border:none; border-top:1px solid var(--line); margin:16px 0}
+
+/* ===== 页脚 ===== */
+.foot{
+  text-align:center; color:var(--ink-3); font-size:12px;
+  margin-top:24px; padding-top:14px; border-top:1px solid var(--line); line-height:1.8;
+}
+
+/* ===== 移动端 ===== */
+@media (max-width:600px){
+  .wrap{padding:14px 10px 30px}
+  .rpt-head,.sec{padding:16px 14px}
+  .rpt-title{font-size:17px}
+  .sec>h2{font-size:15px}
+  .kpi-row{grid-template-columns:repeat(2,1fr)}
+  .kpi-num{font-size:19px}
+  table.data{font-size:12px}
+}
+
+
+/* ===== 评分标准打分预测（2026-11-09 恢复历史章节） ===== */
+.score-total{display:inline-block; padding:6px 12px; border-radius:6px; background:#eef4ff; color:#1c4f9c; font-weight:600; font-size:13px}
+.score-note{font-size:12px; color:#666; margin:6px 0 12px}
+.score .lv-h{color:#b42318; font-weight:600}
+.score .lv-m{color:#b54708; font-weight:600}
+.score .lv-l{color:#067647; font-weight:600}
+.score table.data td:nth-child(n+2){font-size:12px}
+
+/* ===== 打印（Ctrl+P 直接出 PDF）===== */
+@media print{
+  body{background:#fff; font-size:12px}
+  .wrap{max-width:none; padding:0}
+  .rpt-head,.sec,.kpi{box-shadow:none; break-inside:avoid}
+  .sec{page-break-inside:auto}
+  .sec>h2{page-break-after:avoid}
+  table.data{page-break-inside:avoid}
+  .table-scroll{overflow:visible}
+  .table-scroll>table{min-width:0}
+  a{color:inherit; text-decoration:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ===================== 1. 报告头（必填） ===================== -->
+<div class="rpt-head">
+  <h1 class="rpt-title">{{REPORT_TITLE}}</h1>
+  <div class="rpt-meta">
+    <span class="meta-item">受审文件：<b>{{BID_FILE}}</b></span>
+    <span class="meta-item">依据文件：<b>{{RFP_FILE}}</b></span>
+    <span class="meta-item">项目编号：<b>{{PROJECT_NO}}</b></span>
+    <span class="meta-item">评标方式：<b>{{EVAL_MODE}}</b></span>
+    <span class="meta-item">审核日期：<b>{{DATE}}</b></span>{{META_EXTRA}}
+  </div>
+</div>
+
+<!-- ===================== 2. KPI 总览（必填，4–6 个） ===================== -->
+<div class="kpi-row">
+  <div class="kpi danger"><div class="kpi-num">{{K1}}</div><div class="kpi-lbl">{{K1_LBL}}</div></div>
+  <div class="kpi warn"><div class="kpi-num">{{K2}}</div><div class="kpi-lbl">{{K2_LBL}}</div></div>
+  <div class="kpi ok"><div class="kpi-num">{{K3}}</div><div class="kpi-lbl">{{K3_LBL}}</div></div>
+  <div class="kpi info"><div class="kpi-num">{{K4}}</div><div class="kpi-lbl">{{K4_LBL}}</div></div>
+</div>
+
+<!-- ===================== 3. 一句话结论（必填；类名按结论好坏选 danger/warn/ok） ===================== -->
+<div class="verdict">
+  <div class="vh">一句话结论</div>
+  {{VERDICT}}
+</div>
+
+<!-- ===================== 4. 正文区（按需增删 section） ===================== -->
+<!-- 复制下面整块即可新增一节；h2 编号用中文「一、二、三」，与投标文件习惯一致 -->
+<div class="sec">
+  <h2>一、{{SEC1_TITLE}}</h2>
+  <p>{{SEC1_BODY}}</p>
+</div>
+
+<!--
+   可用组件速查（复制到 section 内使用；本注释块内的写法即为规范写法）
+
+   ▸ 评分标准打分预测（2026-11-09 恢复）
+     <div class="sec score">
+       <h2>四、评分标准打分预测</h2>
+       <div class="score-total">预估总分约 79.6 / 100</div>
+       <div class="score-note">预估得分是信号不是结论，最终得分由评审决定</div>
+       <table class="data"><tr><th>评分项</th><th>分值</th><th>招标要求</th><th>我方响应评估</th><th>预估</th><th>等级</th></tr>
+       <tr><td>技术方案</td><td>20</td><td>...</td><td>...</td><td>16-18</td><td class="lv-m">中</td></tr></table>
+     </div>
+
+   ▸ 提示框
+     <div class="box danger"><div class="bh">标题</div>正文</div>
+     <div class="box warn">…</div>  <div class="box ok">…</div>  <div class="box info">…</div>
+
+   ▸ 状态标签
+     <span class="tag danger">未动</span>
+     <span class="tag warn">待核</span> <span class="tag ok">已改</span>
+     <span class="tag info">说明</span> <span class="tag">中性</span>
+
+   ▸ 数据表（外层 .table-scroll 保证窄屏可横滑）
+     <div class="table-scroll"><table class="data">
+       <thead><tr><th class="c">编号</th><th>条款</th><th class="c">状态</th></tr></thead>
+       <tbody>
+         <tr><td class="c">1</td><td>…</td><td class="c"><span class="tag ok">已响应</span></td></tr>
+         <tr class="hi"><td class="c">2</td><td>…</td><td class="c"><span class="tag danger">未响应</span></td></tr>
+       </tbody>
+     </table></div>
+
+   ▸ 编号清单
+     <ol class="steps"><li>…</li></ol>
+     <ul class="list"><li>…</li></ul>
+
+   ▸ 修改动作卡
+     <div class="fix"><div class="fix-h">改法</div>把 <code>xxx</code> 改为 <code>yyy</code></div>
+
+   ▸ 行内强调
+     <b>加粗</b> · <code>代码/字段名</code> · <span class="hl">高亮</span> · <span class="small">辅助小字</span>
+     分隔线：<hr class="sep">
+
+   ⛔ 禁止：style="…" 内联上色、新造 class、引入外部 CSS/字体、<i>/<em> 斜体
+-->
+
+<!-- ===================== 5. 页脚（必填；写清依据与方法，便于复现） ===================== -->
+<div class="foot">
+  审核方法：{{METHOD}}<br>
+  计数与结论均已回 OOXML / python-docx 对象层复核，未使用纯文本拼接计数。<br>
+  生成时间：{{TIMESTAMP}} · 模板：bidding-tendering/assets/review-report-template.html
+</div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,26 @@
+# 真实私有词表/凭据（绝不入库）
+private-config/
+.env
+.env.*
+*.key
+*.token
+*_token.txt
+
+# 运行产物
+output/
+logs/
+run_log.json
+tests/_work/
+__pycache__/
+*.pyc
+
+# 真实标书/客户材料
+*.pdf
+*.docx
+*.doc
+examples/real-*/
+private-output/
+.DS_Store
+
+# 保留脱敏配置模板
+!.env.example

@@ -1,0 +1,62 @@
+# 标书审核 Agent 项目定义（agent-compose 官方 schema，已实测部署）
+# 项目定义：自建项目，含 agent-compose.yml，可定时/手动触发执行
+name: bid-audit-agent
+
+volumes:
+  pydeps: {}
+
+agents:
+  bid_auditor:
+    description: "标书审核 Agent：定时取数→经OctoBus调能力→模型判断→出报告"
+    # provider=opencode + 自定义 provider 的 model（deepseek/deepseek-flash）：
+    # daemon 会以 chat_completions 协议直通上游 DeepSeek，工具调用（bash）可正常闭环
+    provider: opencode
+    model: deepseek/deepseek-flash
+    image: ghcr.io/chaitin/agent-compose-guest:latest
+    driver:
+      docker: {}
+    workspace:
+      provider: local
+      path: ./workspace
+    # 审核 skill：仓库与服务器使用同一份完整审核子集（46 文件 md5 逐字节一致，含 S2 引擎 engine/upload-server.js，不含写标书能力）；原完整 bidding-tendering skill 仅保留在本机开发环境，不部署、不入库
+    # 注意：目录名必须与 SKILL.md frontmatter 的 name 一致（bidding-tendering），否则触发报 skill name mismatch
+    skills:
+      - ./skills/bidding-tendering
+    volumes:
+      # python-docx / lxml / pymupdf 依赖（Docker 命名卷，只读挂载）
+      - pydeps:/opt/pydeps:ro
+      # 审核 skill 及其兄弟体检工具挂进沙箱（只读）：
+      #   /opt/skill/bidding-tendering/scripts/*.py → 27 个审核脚本（review_bid.py 唯一入口等）
+      #   /opt/skill/bidding-tendering/engine/upload-server.js → S2 引擎（沙箱自带 /usr/bin/node 运行）
+      #   /opt/skill/docx-safe-edit/scripts/ooxml_structure_check.py、/opt/skill/docx-toolkit/scripts/docx_audit.py
+      #     → S9 docx 结构/排版体检（review_bid.py 按「兄弟 skill」路径查找：SKILLS=HERE.parent.parent）
+      - ./skills:/opt/skill:ro
+    env:
+      PYTHONPATH: /opt/pydeps
+    # 显式暴露给该 Agent 的 OctoBus 能力集（10 个方法，非全量放开）
+    capset_ids:
+      - bid-audit-agent
+    # 定时触发（每天 02:00，cron 使用 UTC）
+    scheduler:
+      enabled: true
+      triggers:
+        - name: daily-bid-audit
+          cron: "0 2 * * *"
+          prompt: |
+            执行标书审核任务：
+            1. 读取 /workspace/sample_bid.txt（待审标书）。
+            2. 经 OctoBus 网关调用确定性审核能力（用 bash 执行 /workspace/octobus_call.py）：
+               - 全量确定性检查（一次跑完 8 类检查：客户名/竞品/废标/错别字/正偏离/无出处/冗余/应答口吻）：
+                 python3 /workspace/octobus_call.py RunFullReview --text-file /workspace/sample_bid.txt
+                 （若同目录有招标/需求书原文，可加 --tender-file /workspace/<招标或需求书>.txt）
+               - 需要单查时可分别调用：
+                 CheckClientName / CheckCompetitor / CheckFatalRisk / CheckTypos /
+                 CheckPositiveDeviation / CheckUnsourcedTerms / CheckRedundancy / CheckResponseTone
+                 例：python3 /workspace/octobus_call.py CheckTypos --text-file /workspace/sample_bid.txt
+               - 新标书是 .docx 时用：python3 /workspace/octobus_call.py RunFullReview --docx /workspace/<file>.docx
+            3. 对报告中的关键结论逐条调用 VerifyEvidence 回原文校验：
+               python3 /workspace/octobus_call.py VerifyEvidence --claim "<结论>" --source "<原文证据>"
+            4. 基于能力返回的 findings 与原文证据，逐条判断哪些是真实风险、哪些是误报（看上下文：例如业绩描述中出现客户名不一定是串稿），输出 Markdown 审核报告：
+               - 各检查项结论与命中项（含 severity、rule、ledgerId）
+               - 误报/降级判断及理由
+               - 整改建议

@@ -1,0 +1,12 @@
+{
+  "name": "octobus-bid-audit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "bid-audit": "bin/bid-audit.js"
+  },
+  "dependencies": {
+    "@chaitin-ai/octobus-sdk": "^0.5.0"
+  }
+}

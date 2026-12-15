@@ -1,0 +1,10 @@
+{
+  "schema": "chaitin.octobus.service.v1",
+  "name": "bid-audit",
+  "displayName": "Bid Audit Service",
+  "description": "标书审核能力服务包",
+  "proto": {
+    "roots": ["proto"],
+    "files": ["proto/bid_audit.proto"]
+  }
+}

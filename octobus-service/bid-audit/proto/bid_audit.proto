@@ -1,0 +1,69 @@
+syntax = "proto3";
+package bidaudit.v1;
+
+service BidAuditService {
+  // 客户名残留检测：输入文本，输出命中项与证据（含业绩/案例语境降级判断）
+  rpc CheckClientName (AuditRequest) returns (AuditResponse);
+  // 竞品/他厂名残留检测
+  rpc CheckCompetitor (AuditRequest) returns (AuditResponse);
+  // 废标风险检测（硬性条款/签章/截止时间等）
+  rpc CheckFatalRisk (AuditRequest) returns (AuditResponse);
+  // 证据链校验：报告声称的结论/改动是否真在标书里
+  rpc VerifyEvidence (EvidenceRequest) returns (AuditResponse);
+
+  // ===== 扩展：接入原 bidding-tendering 审核脚本的确定性检查 =====
+  // 错别字/衍字/标点硬伤（check_typos.py）
+  rpc CheckTypos (TextRequest) returns (ReviewResponse);
+  // 正偏离举证待核（check_positive_deviation.py，只认偏离表「正偏离」标注）
+  rpc CheckPositiveDeviation (TextRequest) returns (ReviewResponse);
+  // 无出处表述筛查（check_unsourced_terms.py，需同时给 tender_text）
+  rpc CheckUnsourcedTerms (TextRequest) returns (ReviewResponse);
+  // 单稿冗余/新旧稿差异探针（check_revision_diff.py）
+  rpc CheckRedundancy (TextRequest) returns (ReviewResponse);
+  // 点对点应答口吻残留 + 举证悬空（check_response_tone.py 的文本层判据）
+  rpc CheckResponseTone (TextRequest) returns (ReviewResponse);
+  // 统一全量审核：一次执行上述全部确定性检查并汇总
+  rpc RunFullReview (TextRequest) returns (ReviewResponse);
+}
+
+message AuditRequest {
+  string text = 1;
+  bytes config = 2;   // 私有词表（由服务端注入，不经 Agent 传递真实数据）
+}
+message EvidenceRequest {
+  string claim = 1;
+  string source_text = 2;
+}
+message AuditResponse {
+  repeated Hit hits = 1;
+  string ledger_id = 2;   // 审计台账 ID
+}
+message Hit {
+  string keyword = 1;
+  int32 position = 2;
+  string context = 3;
+  string severity = 4;   // BLOCK | WARN | INFO
+  string rule = 5;       // 命中的规则/能力名
+  string detail = 6;     // 判据说明/误报降级原因
+}
+
+message TextRequest {
+  string text = 1;
+  string tender_text = 2;     // 招标/需求书原文（CheckUnsourcedTerms / 对照类检查用）
+  string prev_text = 3;       // 上一版标书（CheckRedundancy 新旧差异用；不给则单稿探测）
+  string filename = 4;
+  string docx_base64 = 5;     // 可选：直接上传 .docx（base64），服务端提取文本再检
+}
+message Finding {
+  string rule = 1;
+  string severity = 2;   // BLOCK | WARN | INFO
+  string keyword = 3;
+  int32 position = 4;
+  string context = 5;
+  string detail = 6;
+}
+message ReviewResponse {
+  repeated Finding findings = 1;
+  string ledger_id = 2;
+  string summary = 3;
+}

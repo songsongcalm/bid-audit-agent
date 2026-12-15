@@ -1,0 +1,106 @@
+bid_auditor-run-c1e5c6435418 | >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+bid_auditor-run-c1e5c6435418 | 请按工作区里的样例标书执行完整标书审核流程（先 RunFullReview 全量确定性检查，再对关键结论 VerifyEvidence），输出 Markdown 审核报告。
+bid_auditor-run-c1e5c6435418 | <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | [tool:tool]
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | [tool:tool]
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | [tool:tool]
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | [tool:tool]
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | [tool:tool]
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | [tool:tool]
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | [tool:tool]
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | [tool:tool]
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | [tool:tool]
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | [tool:tool]
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | [tool:tool]
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | [tool:tool]
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | [tool:tool]
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | [tool:tool]
+bid_auditor-run-c1e5c6435418 | # 标书审核报告
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | **审核对象**：`sample_bid.txt`（XX 银行安全设备采购项目投标文件样例）
+bid_auditor-run-c1e5c6435418 | **审核时间**：2026-12-15
+bid_auditor-run-c1e5c6435418 | **审核流程**：先执行 `RunFullReview`（全量确定性检查），再执行 `VerifyEvidence`（对关键结论进行证据链校验）
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | ---
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | ## 一、总体结论
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | **审核不通过（存在 3 项废标级 BLOCK 风险）**
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | 全量确定性检查共发现 **6 条**问题，其中 **BLOCK 3 条、WARN 2 条、INFO 1 条**（其中信息项为无出处表述筛查；由于未提供招标书原文，该项跳过，未生成结论）。
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | | 检查项 | 结果 |
+bid_auditor-run-c1e5c6435418 | | --- | --- |
+bid_auditor-run-c1e5c6435418 | | 客户名残留 | 1 条（WARN） |
+bid_auditor-run-c1e5c6435418 | | 竞品/他厂名残留 | 1 条（WARN） |
+bid_auditor-run-c1e5c6435418 | | 废标风险 | 3 条（BLOCK） |
+bid_auditor-run-c1e5c6435418 | | 错别字/标点 | 0 |
+bid_auditor-run-c1e5c6435418 | | 正偏离举证 | 0 |
+bid_auditor-run-c1e5c6435418 | | 无出处表述 | 未执行（缺少 `tender_text`） |
+bid_auditor-run-c1e5c6435418 | | 冗余/新旧稿差异 | 0 |
+bid_auditor-run-c1e5c6435418 | | 应答口吻残留 | 0 |
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | ---
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | ## 二、BLOCK 必改项（废标风险）
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | | # | 规则 | 命中内容 | 位置 | 说明 | 建议 |
+bid_auditor-run-c1e5c6435418 | | --- | --- | --- | --- | --- | --- |
+bid_auditor-run-c1e5c6435418 | | 1 | FatalRisk/截止时间 | 投标截止时间：2026年12月10日 09:00 | 57 | 该文件载明的截止时间早于当前日期（2026-12-15），存在逾期送达或被拒收的风险 | 核实实际递交时间是否有效，必要时重新确认投标时间安排 |
+bid_auditor-run-c1e5c6435418 | | 2 | FatalRisk/关键词 | 未按规定密封 | 303 | 正文自述“我方投标文件未按规定密封” | 删除外泄的错误表述，实际按要求密封后再递交 |
+bid_auditor-run-c1e5c6435418 | | 3 | FatalRisk/关键词 | 未加盖公章 | 311 | 正文自述“未加盖公章” | 补齐公章，并删除该项自述 |
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | ---
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | ## 三、WARN 需人工确认项
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | | # | 规则 | 命中内容 | 位置 | 说明 | 建议 |
+bid_auditor-run-c1e5c6435418 | | --- | --- | --- | --- | --- | --- |
+bid_auditor-run-c1e5c6435418 | | 1 | ClientName | 示例客户甲 | 204 | 该名称出现在业绩/案例语境中，属于疑似合理的提及，并非串稿 | 确认是否需要对客户名称脱敏；经过脱敏更稳妥 |
+bid_auditor-run-c1e5c6435418 | | 2 | Competitor | 示例竞品厂商 | 244 | “合作伙伴”语境虽非串稿，但主动出现竞品名可能引发独立性/利益冲突质疑 | 建议删除竞品名称，或改写为中性表述 |
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | ---
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | ## 四、INFO 说明
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | - **无出处表述筛查（Unsourced）**：由于未同时提供招标/需求书原文（`tender_text`），本轮跳过，系统不臆造结论。
+bid_auditor-run-c1e5c6435418 | - 建议补充招标文件要求原文后重跑，以核查“完全满足招标文件第三章技术要求”“7x24 小时原厂技术支持”等承诺性表述是否有招标出处支撑。
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | ---
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | ## 五、VerifyEvidence 证据链校验
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | 对关键结论逐条在标书原文（`sample_bid.txt`）中校验，返回空 hits 表示结论/引文确实存在于原文，无凭空生成：
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | | 校验结论（claim） | 校验结果 | 账本 ID |
+bid_auditor-run-c1e5c6435418 | | --- | --- | --- |
+bid_auditor-run-c1e5c6435418 | | 我方投标文件未按规定密封，且未加盖公章。 | 命中原文，有效 | evidence-1797342018745 |
+bid_auditor-run-c1e5c6435418 | | 投标截止时间：2026年12月10日 09:00 | 命中原文，有效 | evidence-1797342018907 |
+bid_auditor-run-c1e5c6435418 | | 示例竞品厂商 | 命中原文，有效 | evidence-1797342019116 |
+bid_auditor-run-c1e5c6435418 | | 示例客户甲 | 命中原文，有效 | evidence-1797342019250 |
+bid_auditor-run-c1e5c6435418 | | 完全满足招标文件第三章技术要求 | 命中原文（存在于正文） | evidence-1797342019384 |
+bid_auditor-run-c1e5c6435418 | | 提供 7x24 小时原厂技术支持，故障响应时间不超过 30 分钟。 | 命中原文，有效 | evidence-1797342021004 |
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | **反向校验验证**：对原文不存在的结论“本项目报价包含五年质保服务”进行测试，VerifyEvidence 返回 BLOCK「原文未找到该结论，疑似模型凭空生成」（evidence-1797342020835），证明校验机制有效。
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | ---
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | ## 六、处理建议（按优先级）
+bid_auditor-run-c1e5c6435418 | 
+bid_auditor-run-c1e5c6435418 | 1. **立即修正**：删除正文中“未按规定密封”“未加盖公章”的自述，落实实际密封与盖章；核实投标截止时间，避免逾期。
+bid_auditor-run-c1e5c6435418 | 2. **人工确认**：对“示例客户甲”按需脱敏；删除或中性化“示例竞品厂商”表述，规避利益冲突质疑。
+bid_auditor-run-c1e5c6435418 | 3. **补充审核**：提供招标文件原文后重跑 `RunFullReview`，完成无出处表述筛查及技术要求逐条核对。

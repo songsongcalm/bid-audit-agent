@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>测试客户（样式样例） · 2026 年主机安全扩容项目 投标文件审核报告</title>
+<!--
+==========================================================================
+ 投标/审标检查报告 · 唯一模板（Single Source of Truth）
+--------------------------------------------------------------------------
+ 用法：整份复制 → 替换全部 {{占位符}} → 在「正文区」按需增删 section。
+      不要另写 CSS、不要引入外部样式表、不要用内联 style 上色。
+ 校验：python3 scripts/report_style_check.py <产物.html>
+       检查点：令牌白名单 / 类名白名单 / 禁用内联色值 / 占位符残留 / 必需结构 / 标签配平
+ 维护：改样式只改本文件的 style 块（注意：模板注释内不要出现 style 标签字面量，
+      否则会干扰脚本对样式块的截取），禁止在产物里单点改色。
+==========================================================================
+-->
+<style>
+/* ===== 设计令牌（唯一色板，禁止在正文里写死颜色）===== */
+:root{
+  --danger:#dc2626; --danger-bg:#fef2f2; --danger-bd:#fecaca;
+  --warn:#b45309;   --warn-bg:#fffbeb;   --warn-bd:#fde68a;
+  --ok:#15803d;     --ok-bg:#f0fdf4;     --ok-bd:#bbf7d0;
+  --info:#1d4ed8;   --info-bg:#eff6ff;   --info-bd:#bfdbfe;
+
+  --ink:#1e293b;      /* 正文 */
+  --ink-2:#475569;    /* 次要 */
+  --ink-3:#94a3b8;    /* 弱化 */
+  --bg:#f1f5f9;       /* 页面底 */
+  --card:#ffffff;     /* 卡片 */
+  --line:#e2e8f0;     /* 描边 */
+  --line-2:#f1f5f9;   /* 浅分隔 */
+
+  --radius:12px; --radius-sm:8px; --radius-xs:6px;
+  --font:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",sans-serif;
+  --mono:"SF Mono",Menlo,Consolas,"Courier New",monospace;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--font); font-size:14px; line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:900px; margin:0 auto; padding:28px 16px 40px}
+
+/* ===== 报告头 ===== */
+.rpt-head{
+  background:var(--card); border:1px solid var(--line);
+  border-radius:var(--radius); padding:20px 24px; margin-bottom:14px;
+}
+.rpt-title{margin:0 0 10px; font-size:20px; font-weight:700; letter-spacing:.2px}
+.rpt-meta{display:flex; flex-wrap:wrap; gap:8px}
+.meta-item{
+  font-size:12.5px; color:var(--ink-2); background:var(--bg);
+  padding:3px 10px; border-radius:var(--radius-xs);
+}
+.meta-item b{color:var(--ink); font-weight:600}
+
+/* ===== KPI 总览行 ===== */
+.kpi-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(128px,1fr)); gap:10px; margin-bottom:14px}
+.kpi{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius-sm);
+  padding:12px 14px; text-align:center;
+}
+.kpi-num{font-size:22px; font-weight:700; line-height:1.2; font-variant-numeric:tabular-nums}
+.kpi-lbl{font-size:12px; color:var(--ink-3); margin-top:2px}
+.kpi.danger .kpi-num{color:var(--danger)}
+.kpi.warn   .kpi-num{color:var(--warn)}
+.kpi.ok     .kpi-num{color:var(--ok)}
+.kpi.info   .kpi-num{color:var(--info)}
+
+/* ===== 一句话结论 ===== */
+.verdict{
+  background:var(--info-bg); border:1px solid var(--info-bd); border-left:4px solid var(--info);
+  border-radius:var(--radius-sm); padding:14px 18px; margin-bottom:20px;
+}
+.verdict .vh{font-weight:700; font-size:13px; color:var(--info); margin-bottom:4px}
+.verdict.danger{background:var(--danger-bg); border-color:var(--danger-bd); border-left-color:var(--danger)}
+.verdict.danger .vh{color:var(--danger)}
+.verdict.warn{background:var(--warn-bg); border-color:var(--warn-bd); border-left-color:var(--warn)}
+.verdict.warn .vh{color:var(--warn)}
+.verdict.ok{background:var(--ok-bg); border-color:var(--ok-bd); border-left-color:var(--ok)}
+.verdict.ok .vh{color:var(--ok)}
+
+/* ===== 章节 ===== */
+.sec{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  padding:20px 24px; margin-bottom:14px;
+}
+.sec>h2{
+  margin:0 0 14px; font-size:16px; font-weight:700;
+  border-left:4px solid var(--info); padding-left:10px; line-height:1.4;
+}
+.sec>h3{margin:18px 0 8px; font-size:14px; font-weight:700; color:var(--ink)}
+.sec p{margin:8px 0}
+.sec p:first-child{margin-top:0}
+.sec p:last-child{margin-bottom:0}
+
+/* ===== 提示框 ===== */
+.box{
+  border-radius:var(--radius-sm); padding:12px 16px; margin:10px 0;
+  border:1px solid var(--line); background:var(--bg);
+}
+.box .bh{font-weight:700; font-size:13px; margin-bottom:4px}
+.box.danger{background:var(--danger-bg); border-color:var(--danger-bd)}
+.box.danger .bh{color:var(--danger)}
+.box.warn{background:var(--warn-bg); border-color:var(--warn-bd)}
+.box.warn .bh{color:var(--warn)}
+.box.ok{background:var(--ok-bg); border-color:var(--ok-bd)}
+.box.ok .bh{color:var(--ok)}
+.box.info{background:var(--info-bg); border-color:var(--info-bd)}
+.box.info .bh{color:var(--info)}
+
+/* ===== 状态标签 ===== */
+.tag{
+  display:inline-block; padding:1px 8px; border-radius:var(--radius-xs);
+  font-size:12px; font-weight:600; white-space:nowrap;
+  background:var(--bg); color:var(--ink-2); border:1px solid var(--line);
+}
+.tag.danger{background:var(--danger-bg); color:var(--danger); border-color:var(--danger-bd)}
+.tag.warn{background:var(--warn-bg); color:var(--warn); border-color:var(--warn-bd)}
+.tag.ok{background:var(--ok-bg); color:var(--ok); border-color:var(--ok-bd)}
+.tag.info{background:var(--info-bg); color:var(--info); border-color:var(--info-bd)}
+
+/* ===== 数据表 ===== */
+table.data{width:100%; border-collapse:collapse; font-size:13px; margin:10px 0}
+table.data th{
+  background:var(--bg); color:var(--ink); font-weight:600;
+  border:1px solid var(--line); padding:8px 10px; text-align:left;
+}
+table.data td{border:1px solid var(--line); padding:8px 10px; vertical-align:top}
+table.data td.c,table.data th.c{text-align:center}
+table.data tr.hi td{background:var(--danger-bg)}
+.table-scroll{width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch}
+.table-scroll>table{min-width:560px}
+
+/* ===== 清单 ===== */
+ol.steps,ul.list{margin:8px 0; padding-left:22px}
+ol.steps li,ul.list li{margin:5px 0}
+
+/* ===== 修改动作卡 ===== */
+.fix{
+  border-left:4px solid var(--warn); background:var(--warn-bg);
+  border-radius:0 var(--radius-sm) var(--radius-sm) 0;
+  padding:10px 14px; margin:8px 0;
+}
+.fix-h{font-weight:700; font-size:13px; color:var(--warn)}
+.fix code{background:rgba(0,0,0,.05)}
+
+/* ===== 行内元素 ===== */
+code{
+  font-family:var(--mono); font-size:12.5px; background:var(--line-2);
+  padding:1px 5px; border-radius:4px; color:#0f172a;
+}
+.small{font-size:12.5px; color:var(--ink-3); line-height:1.6}
+.hl{background:var(--warn-bg); padding:0 3px; border-radius:3px}
+hr.sep{border:none; border-top:1px solid var(--line); margin:16px 0}
+
+/* ===== 页脚 ===== */
+.foot{
+  text-align:center; color:var(--ink-3); font-size:12px;
+  margin-top:24px; padding-top:14px; border-top:1px solid var(--line); line-height:1.8;
+}
+
+/* ===== 移动端 ===== */
+@media (max-width:600px){
+  .wrap{padding:14px 10px 30px}
+  .rpt-head,.sec{padding:16px 14px}
+  .rpt-title{font-size:17px}
+  .sec>h2{font-size:15px}
+  .kpi-row{grid-template-columns:repeat(2,1fr)}
+  .kpi-num{font-size:19px}
+  table.data{font-size:12px}
+}
+
+
+/* ===== 评分标准打分预测（2026-11-09 恢复历史章节） ===== */
+.score-total{display:inline-block; padding:6px 12px; border-radius:6px; background:#eef4ff; color:#1c4f9c; font-weight:600; font-size:13px}
+.score-note{font-size:12px; color:#666; margin:6px 0 12px}
+.score .lv-h{color:#b42318; font-weight:600}
+.score .lv-m{color:#b54708; font-weight:600}
+.score .lv-l{color:#067647; font-weight:600}
+.score table.data td:nth-child(n+2){font-size:12px}
+
+/* ===== 打印（Ctrl+P 直接出 PDF）===== */
+@media print{
+  body{background:#fff; font-size:12px}
+  .wrap{max-width:none; padding:0}
+  .rpt-head,.sec,.kpi{box-shadow:none; break-inside:avoid}
+  .sec{page-break-inside:auto}
+  .sec>h2{page-break-after:avoid}
+  table.data{page-break-inside:avoid}
+  .table-scroll{overflow:visible}
+  .table-scroll>table{min-width:0}
+  a{color:inherit; text-decoration:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ===================== 1. 报告头（必填） ===================== -->
+<div class="rpt-head">
+  <h1 class="rpt-title">测试客户（样式样例） · 2026 年主机安全扩容项目 投标文件审核报告</h1>
+  <div class="rpt-meta">
+    <span class="meta-item">受审文件：<b>测试投标文件v1.docx</b></span>
+    <span class="meta-item">依据文件：<b>采购文件.doc；第五章 技术需求书.docx</b></span>
+    <span class="meta-item">项目编号：<b>TEST-2026-001</b></span>
+    <span class="meta-item">评标方式：<b>综合评分法</b></span>
+    <span class="meta-item">审核日期：<b>2026-11-09</b></span>
+  </div>
+</div>
+
+<!-- ===================== 2. KPI 总览（必填，4–6 个） ===================== -->
+<div class="kpi-row">
+  <div class="kpi danger"><div class="kpi-num">1</div><div class="kpi-lbl">废标级风险 P0</div></div>
+  <div class="kpi warn"><div class="kpi-num">1</div><div class="kpi-lbl">P1 评分风险</div></div>
+  <div class="kpi ok"><div class="kpi-num">1</div><div class="kpi-lbl">已确认合规</div></div>
+  <div class="kpi info"><div class="kpi-num">—</div><div class="kpi-lbl">现状测算 / 100</div></div>
+</div>
+
+<!-- ===================== 3. 一句话结论（必填；类名按结论好坏选 danger/warn/ok） ===================== -->
+<div class="verdict danger"><div class="vh">一句话结论</div><p>1 项废标级（P0）需整改，另 1 项正偏离举证待补。</p></div>
+
+<div class="sec">
+  <h2>一、执行台账</h2>
+  <div class="table-scroll"><table class="data"><thead><tr><th>步骤</th><th>状态</th><th>说明</th></tr></thead><tbody><tr><td>S0</td><td>RUN</td><td>审前自检通过，规则与引擎两端一致</td></tr><tr><td>S1</td><td>RUN</td><td>文本提取完成</td></tr><tr><td>S7</td><td>RUN</td><td>截图举证核查与正偏离待核已完成</td></tr><tr><td>S11</td><td>RUN</td><td>全量链路完成</td></tr></tbody></table></div>
+</div>
+<div class="sec">
+  <h2>二、检查项覆盖表</h2>
+  <div class="table-scroll"><table class="data"><thead><tr><th>#</th><th>检查项</th><th>谁做</th><th>状态</th><th>命中</th></tr></thead><tbody><tr><td>1</td><td>评审方式判定 + 废标/无效响应条款抽取</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>2</td><td>评分标准逐条对照（得分项）</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>3</td><td>★/* 实质性条款应答</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>4</td><td>Step 3.8 文字硬伤五探针（错别字/衍生字/双标点/符号配平/标点混排）</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>5</td><td>Step 3.8 单稿冗余探针（叠字/词重复/语句残缺/符号失配）</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>6</td><td>结构体检 7 项（含图内 OCR）</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>7</td><td>举证要求清单（招标要求提供 vs 投标已提供）</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>8</td><td>Step 3.10 材料混用：他厂名</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>9</td><td>Step 3.10 材料混用：其他客户名</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>10</td><td>Step 3.10 材料混用：无关产品/无关业务</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>11</td><td>Step 3.11 占位符 / 批注残留 / 隐私信息（IP、手机号）</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>12</td><td>空章节 + 表格空壳 + 关键列空白</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>13</td><td>Step 3.12 体量 / 章节深度 / 深度一致性七项</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>14</td><td>应答口吻（需/须/应残留）+ 举证悬空</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>15</td><td>人员章一致性（姓名/角色/社保主体）</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>16</td><td>Step 3.17 人员证件五件套矩阵（逐人落位：缺件 / 空小节）</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>17</td><td>Step 3.16 截图举证（招标参数 ↔ 就近配图 ↔ 图内 OCR；含正偏离符合段/超出段双段举证）</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>18</td><td>Step 3.14 跨材料复用 / 串稿（含另一册自动比对）</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>19</td><td>docx 结构合法性 + 排版规格</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>20</td><td>漏项 / 多写（枚举清单双向差集）</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>21</td><td>Step 3.19 点对点应答条目名逐字对照（★漏条/改写 = 废标风险）</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>22</td><td>专用资格门槛：由投标人签署的同类项目案例（资格要求6）+ 原厂授权</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>23</td><td>Step 3.15 批注 × 缺失三态闭环（stale/orphan/leaks/pending，随 S4 自动产出）</td><td>引擎</td><td>✅ 已跑</td><td>0</td></tr><tr><td>24</td><td>Step 3.5 复审改后稿：新旧文本 diff（叠字/残缺/符号配平）</td><td>人工</td><td>✅ 已判定</td><td>见人工专项</td></tr><tr><td>25</td><td>Step 3.6 承诺性副词口径一致性（招标用词 ↔ 投标同向）</td><td>人工</td><td>✅ 已判定</td><td>见人工专项</td></tr><tr><td>26</td><td>Step 3.7 改后稿陷阱：XML 层计数 / 符号配平 / 落盘核验</td><td>人工</td><td>✅ 已判定</td><td>见人工专项</td></tr><tr><td>27</td><td>Step 3.17 证书有效期：逐张看图（视觉确认优先，禁 OCR 定论）</td><td>人工</td><td>✅ 已判定</td><td>见人工专项</td></tr><tr><td>28</td><td>Step 3.17 学历材料（毕业证+学位证 对账）</td><td>人工</td><td>✅ 已判定</td><td>见人工专项</td></tr><tr><td>29</td><td>Step 3.17 证明材料水印（原厂投 vs 代理投）</td><td>人工</td><td>✅ 已判定</td><td>见人工专项</td></tr><tr><td>30</td><td>Step 3.17 人员替换 / 候选人甄别（社保谁缴）</td><td>人工</td><td>✅ 已判定</td><td>见人工专项</td></tr><tr><td>31</td><td>Step 3.18 图内敏感信息遮盖（OCR 只当发现器）</td><td>人工</td><td>✅ 已判定</td><td>见人工专项</td></tr><tr><td>32</td><td>Step 3.27 签字盖章完整性（逐页看图：公章 / 骑缝 / 小签 / 签署日期）</td><td>人工</td><td>✅ 已判定</td><td>见人工专项</td></tr><tr><td>33</td><td>Step 3.28 业绩合同相对方逐张核（业绩表客户名 ⇄ 合同首页甲方乙方；多合同并列不算错配）</td><td>人工</td><td>✅ 已判定</td><td>见人工专项</td></tr><tr><td>34</td><td>S2d 模型分块通读（语义层：只出候选，须回原页定性）</td><td>人工</td><td>✅ 已判定</td><td>见人工专项</td></tr></tbody></table></div>
+</div>
+<div class="sec">
+  <h2>三、P0 废标级风险专章</h2>
+  <p>投标函与偏离表未加盖公章，见清单①。按招标文件「投标文件应加盖单位公章」条款，属废标级风险。</p>
+</div>
+<div class="sec score">
+  <h2>四、评分标准打分预测</h2>
+  <div class="score-total">预估总分约 79.6 / 100</div><div class="score-note">预估得分是信号不是结论，最终得分由评审决定；价格分须开标后比对全部报价，未开标写「待开标」</div><p>按招标文件综合评分法（价格 30 + 技术 45 + 商务 25）逐项评估。</p>
+<div class="table-scroll"><table class="data"><thead><tr><th>评分项</th><th>分值</th><th>招标要求</th><th>我方响应评估</th><th>预估</th><th>等级</th></tr></thead><tbody><tr><td>技术方案</td><td>20</td><td>五大安全域 10 + 针对性 5 + 创新性 5</td><td>五大域全覆盖；针对性描述偏通用</td><td>16-18</td><td>中</td></tr><tr><td>实施方案</td><td>10</td><td>进度 4 + 人员 3 + 风险预案 3</td><td>里程碑与人员齐备，预案较浅</td><td>8</td><td>低</td></tr><tr><td>企业资质</td><td>8</td><td>CCRC 3-5 + ISO 27001 2</td><td>CCRC 缺失 → 0 分</td><td>2</td><td>高</td></tr><tr><td>价格分</td><td>30</td><td>基准价 = 最低有效报价</td><td>未开标，待比对全部报价</td><td>待开标</td><td>中</td></tr></tbody></table></div>
+<p>重点提升项 Top 3：① 补齐盖章（同时解废标）；② 补 CCRC 证书；③ 技术方案加强客户痛点呼应。</p>
+</div>
+<div class="sec">
+  <h2>五、审查范围与边界</h2>
+  <p>本次只审技术册。商务报价、资格文件、法代授权、平台操作等 8 类不在审查范围；签章属于人工专项 Step 3.27，不算范围外。</p>
+</div>
+<div class="sec">
+  <h2>六、人员核对专项</h2>
+  <p>人员职务六处对齐已核；五件套矩阵无缺件。</p>
+</div>
+<div class="sec">
+  <h2>七、技术应答与偏离表</h2>
+  <p>偏离表条款 1 标注正偏离：招标要求 3 个参数、应答 4 个参数，见清单②。</p>
+</div>
+<div class="sec">
+  <h2>八、点对点应答与举证对照</h2>
+  <p>条目名逐字对照偏离表「招标要求」列，无漏条。</p>
+</div>
+<div class="sec">
+  <h2>九、文字硬伤核查</h2>
+  <p>五探针 0 命中；语义层 S2d 已通读并逐块定性。</p>
+</div>
+<div class="sec">
+  <h2>十、图片审核专项</h2>
+  <p>OCR 覆盖 42 图｜图内公司名 0｜内网 IP 0｜测试痕迹 0｜图文对应 见举证节｜敏感信息遮盖 已核。</p>
+</div>
+<div class="sec">
+  <h2>十一、遗留内容专项</h2>
+  <p>占位符 / 批注 / 隐私信息 0 命中。</p>
+</div>
+<div class="sec">
+  <h2>十二、已核销的假阳性</h2>
+  <p>「维保 7 年」系 2027 年度复合词截数；「到场 1 / 2 小时」系原厂义务与投标人加严承诺，主体不同，均不构成矛盾。</p>
+</div>
+<div class="sec">
+  <h2>十三、人工专项判定</h2>
+  <p>11 项人工专项逐条结论见附表，0 命中也写明「已核，未发现」。</p>
+</div>
+<div class="sec">
+  <h2>十四、多标横向对比</h2>
+  <p>本次仅一册投标，无横向对比对象。</p>
+</div>
+<div class="sec">
+  <h2>十五、交付建议</h2>
+  <p>先清 P0 盖章，再按清单补材料；整改后重跑全量审查。</p>
+</div>
+<div class="sec">
+  <h2>十六、提交前整改清单</h2>
+  <div class="table-scroll"><table class="data"><thead><tr><th class="c">序号</th><th class="c">定级</th><th>事项</th><th>位置</th><th>处理</th></tr></thead><tbody><tr class="hi"><td class="c">①</td><td class="c"><span class="tag danger">P0</span></td><td>投标函与偏离表未加盖公章</td><td>投标书 P4、P10</td><td>逐处签署并加盖公章</td></tr><tr><td class="c">②</td><td class="c"><span class="tag warn">P1</span></td><td>正偏离应答 4 个参数，证明材料缺容器逃逸检测对应能力</td><td>偏离表 条款1、附件3</td><td>补该参数的能力证明材料</td></tr><tr><td class="c">③</td><td class="c"><span class="tag ok">合规</span></td><td>偏离表「未列出视为无偏离」写法合规</td><td>投标书 P28</td><td>无需修改</td></tr></tbody></table></div>
+</div>
+
+<!-- ===================== 5. 页脚（必填；写清依据与方法，便于复现） ===================== -->
+<div class="foot">
+  审核方法：review_bid.py 全量链路（引擎 + 人工专项逐条）<br>
+  计数与结论均已回 OOXML / python-docx 对象层复核，未使用纯文本拼接计数。<br>
+  生成时间：2026-11-09 · 模板：bidding-tendering/assets/review-report-template.html
+</div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,82 @@
+{
+ "meta": {
+  "purpose": "我司产品线词表——唯一真源",
+  "owner": "李强",
+  "updated": "2026-10-30",
+  "source": "从 BG_PRODUCTS 抽出（两端 8 组原本一致）",
+  "rule": "改产品线只改本文件，跑 gen-engine-rules.js 注入两端"
+ },
+ "count": 8,
+ "products": [
+  {
+   "key": "wx",
+   "name": "万相/CWPP主机",
+   "kws": [
+    "万相",
+    "CWPP",
+    "主机安全",
+    "HIDS",
+    "EDR",
+    "主机防护"
+   ]
+  },
+  {
+   "key": "wux",
+   "name": "无相/AI",
+   "kws": [
+    "无相"
+   ]
+  },
+  {
+   "key": "rasp",
+   "name": "RASP",
+   "kws": [
+    "RASP"
+   ]
+  },
+  {
+   "key": "wei",
+   "name": "微隔离",
+   "kws": [
+    "微隔离"
+   ]
+  },
+  {
+   "key": "fang",
+   "name": "防勒索",
+   "kws": [
+    "防勒索",
+    "藤云",
+    "勒索"
+   ]
+  },
+  {
+   "key": "shen",
+   "name": "深睿",
+   "kws": [
+    "深睿",
+    "XDR",
+    "THP"
+   ]
+  },
+  {
+   "key": "feng",
+   "name": "蜂巢/容器安全",
+   "kws": [
+    "蜂巢",
+    "容器安全",
+    "容器"
+   ]
+  },
+  {
+   "key": "wxl",
+   "name": "万象/运营",
+   "kws": [
+    "万象",
+    "安全运营",
+    "SOAR",
+    "态势"
+   ]
+  }
+ ]
+}
