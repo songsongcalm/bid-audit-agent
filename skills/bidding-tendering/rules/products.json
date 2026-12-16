@@ -1,10 +1,10 @@
 {
  "meta": {
   "purpose": "我司产品线词表——唯一真源",
-  "owner": "李强",
-  "updated": "2026-10-30",
-  "source": "从 BG_PRODUCTS 抽出（两端 8 组原本一致）",
-  "rule": "改产品线只改本文件，跑 gen-engine-rules.js 注入两端"
+  "owner": "bid-audit-agent 项目组",
+  "updated": "2026-12-16",
+  "source": "我司 8 条产品线及同义词",
+  "rule": "改产品线只改本文件；改完同步 engine/upload-server.js 的 SERVER_PRODUCTS 并通过 server_selfcheck.py 校验"
  },
  "count": 8,
  "products": [

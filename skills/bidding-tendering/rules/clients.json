@@ -1,9 +1,9 @@
 {
  "meta": {
   "purpose": "客户机构词表（识别『其他客户名混入』与销售归属）——唯一真源",
-  "owner": "李强",
-  "updated": "2026-10-30",
-  "source": "合并三处：HTML BG_CLIENTS(行业精选 77) + BG_CLIENT_ALIAS_EXT(简称扩展 4) + server SERVER_CLIENT_SALES(飞书全量 254)",
+  "owner": "bid-audit-agent 项目组",
+  "updated": "2026-12-16",
+  "source": "合并三类来源：行业精选 77（带 sector 与简称）、简称扩展 4、客户全量 254（客户台账导出）",
   "rule": "只改本文件；industry=行业精选(带 sector 与简称 kws)，aliases_ext=额外简称，sales=飞书全量客户全称（保持原顺序）",
   "note": "sales 与 industry 是两种用途：前者用于认客户全称，后者用于按行业扫 + 简称命中；不要互相覆盖"
  },

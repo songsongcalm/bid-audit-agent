@@ -1,10 +1,10 @@
 {
  "meta": {
   "purpose": "文字硬伤词库（衍字/同音/双标点/占位符/语法搭配）——唯一真源",
-  "owner": "李强",
-  "updated": "2026-10-30",
-  "source": "从 bidding-check-workspace.html 的 typoLib 抽出（两端 17 条原本一致）",
-  "rule": "改词库只改本文件，跑 gen-engine-rules.js 注入两端；pattern 为 JS 正则源码，不含定界符"
+  "owner": "bid-audit-agent 项目组",
+  "updated": "2026-12-16",
+  "source": "投标文档高频误用与真实审核样本整理的 17 条高置信正则（错别字/衍字/双标点/占位符/语法搭配）",
+  "rule": "改词库只改本文件；pattern 为正则源码，不含定界符；引擎 typoLib 与 check_typos.py 均消费本文件，server_selfcheck.py 校验两端一致"
  },
  "count": 17,
  "rules": [

@@ -2091,7 +2091,7 @@ function scanComplianceServer(bid, rfp, projName) {
   // ②b 飞书客户全量名单（③ 家以上；与浏览器版 window.__CLIENT_SALES__ 逐字同步）
   //    ⚠️ 两端不一致的典型来源：浏览器版能扫出「新华人寿保险股份有限公司」「中国华融资产管理股份有限公司」
   //       这类客户**全称**（靠飞书名单），服务端若无此表就会少报 → 用户自己跑工作台查得出来、服务端查不出来。
-  //       同步入口：`node ~/WorkBuddy/招投标Skill/gen-engine-rules.js`（改完须重启服务进程）。
+  //       一致性由 `scripts/server_selfcheck.py` 在 S0 审核前校验（改完须重启服务进程）。
   SERVER_CLIENT_SALES.forEach(c => {
     const short = c.replace(/(股份有限公司|有限责任公司|有限公司|总公司|公司)$/g, '').replace(/\s/g, '');
     const hit = [c, short].filter(n => n && n.length >= 4)

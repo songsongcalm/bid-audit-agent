@@ -83,6 +83,29 @@ TYPO_VACCINE = {
 # 仅做单向「错误形态」命中；correct 仅供报告提示，不改写原文。
 VACCINE_ERR = list(TYPO_VACCINE.keys())
 
+# —— 规则真源 rules/typo.json（17 条高置信正则，与 S2 引擎 typoLib 同源）——
+# 直接读 JSON 而不是在脚本里再抄一份：改词库只改 rules/typo.json，
+# 引擎内联表由 server_selfcheck.py 校验与真源一致，避免两套规则漂移。
+RULES_TYPO = Path(__file__).resolve().parent.parent / "rules" / "typo.json"
+
+def load_typo_rules():
+    """读取 rules/typo.json 并编译为 Python 正则；文件缺失/损坏返回空表。"""
+    try:
+        data = json.loads(RULES_TYPO.read_text(encoding="utf-8"))
+        out = []
+        for r in data.get("rules") or []:
+            pat = r.get("pattern") or ""
+            msg = r.get("msg") or ""
+            if not pat:
+                continue
+            try:
+                out.append((re.compile(pat), msg))
+            except re.error:
+                continue
+        return out
+    except Exception:
+        return []
+
 
 def iter_lines(text):
     """yield (page, lineno_in_page, text)。PDF 全文带 `===== PDF_PAGE N =====` 标记。"""
@@ -97,6 +120,7 @@ def iter_lines(text):
 
 def scan(text: str) -> list:
     findings = []
+    typo_rules = load_typo_rules()
     for page, line in iter_lines(text):
         # ① 衍字（跳过叠词白名单 + 词边界噪声字符；后者是 PDF 抽取相邻同字的假阳性）
         for m in re.finditer(r"([\u4e00-\u9fa5])\1", line):
@@ -125,7 +149,21 @@ def scan(text: str) -> list:
                 idx = line.find(err)
                 findings.append(("②同音误用", err + "→" + TYPO_VACCINE[err], page,
                                  line[max(0, idx - 25):idx + len(err) + 25]))
-    return findings
+        # ⑥ 规则真源 rules/typo.json（17 条：衍字/同音/双标点/占位符/语法搭配）
+        for rex, msg in typo_rules:
+            for m in rex.finditer(line):
+                ctx = line[max(0, m.start() - 25):m.start() + 25]
+                findings.append(("⑥规则库", m.group(0), page,
+                                 (ctx + "｜" + msg) if msg else ctx))
+    # 同一位置同一命中只保留一条（例如「，，」同时命中 ③双标点 与 ⑥规则库）
+    uniq, seen = [], set()
+    for f in findings:
+        key = (f[1], f[2], f[3].split("｜")[0])
+        if key in seen:
+            continue
+        seen.add(key)
+        uniq.append(f)
+    return uniq
 
 
 def main():

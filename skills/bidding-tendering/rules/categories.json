@@ -1,10 +1,10 @@
 {
  "meta": {
   "purpose": "无关产品品类词表（检测『无关产品线混入』）——唯一真源",
-  "owner": "李强",
-  "updated": "2026-10-30",
-  "source": "从 HTML BG_CATEGORIES 抽出；服务端同名表 PRODUCT_CATEGORIES 原本与之一致",
-  "rule": "只改本文件；两端常量名不同（BG_CATEGORIES / PRODUCT_CATEGORIES），由生成器分别注入"
+  "owner": "bid-audit-agent 项目组",
+  "updated": "2026-12-16",
+  "source": "审核工作台无关产品品类表（23 类）",
+  "rule": "只改本文件；改完同步 engine/upload-server.js 的 PRODUCT_CATEGORIES 并通过 server_selfcheck.py 校验"
  },
  "count": 23,
  "categories": [

@@ -15,16 +15,16 @@ audit_bid_template.py —— 投标文件 / 投标模板「单文件通用体检
   占位符是模板的天性；真正的废标风险是上一家的真实客户名、他厂整章材料、
   真实自然人简历被固进了文档里。所以本脚本的扫描重心 = 挖已写死的「真值」。
 
-九类检查：
-  A1 他厂厂商名 / A2 其他客户名 / A3 无关产品线（材料混用三兄弟 → 🔴 废标）
+检查项（本脚本实际执行）：
+  A1 他厂厂商名 / A2 其他客户名（A3 无关产品线由 S2 引擎 engine/upload-server.js 的 PRODUCT_CATEGORIES 覆盖）
   B  占位符体系统计（多套并存 / 指代错位）
   C  Word 批注残留（导出 PDF 会暴露模板来源）
   D  真实个人信息（姓名/生日/手机/身份证/他域邮箱）
   E  时效与过时表述（年份、已关停平台、陈旧 OS）
   F  承诺口径（同一事项多版本打架 / 承诺降调副词）
-  G  产品线堆叠（超出本项目范围的能力）
   H  文字硬伤五探针（衍字 / 同音误用 / 双标点 / 符号配平 / 语法搭配）
   I  文件体量与格式（体积、图数、目录页码、体检网关）
+  （G 产品线维度统计由 S2 引擎 SERVER_PRODUCTS / detectProducts 输出，不在本脚本重复实现）
   J  深度一致性七项（2026-09-10 新增，与审核引擎两端 deepConsistencyScan 同源）：
      J1 他单位建制口吻残留 / J2 采购方式术语错误（需 --rfp）/ J3 采购人口吻照抄 /
      J4 关键参数数值漂移 / J5 整段重复 / J6 内部罚则制度注水 / J7 表单字段值域异常
@@ -32,7 +32,8 @@ audit_bid_template.py —— 投标文件 / 投标模板「单文件通用体检
 用法：
   python3 audit_bid_template.py <file.docx> [--out report.md] [--client 本项目客户名]
                                 [--rfp 招标文件.docx] [--lines /tmp/xx.txt] [--no-engine-list]
-词表优先从本机审核工作台抽取（浏览器版为准），取不到才回落到内置精简表，保证换机不崩。
+词表优先读取 skill 内 rules/*.json 真源（vendors/clients），取不到才回落到本机审核工作台或内置精简表，
+保证换机不崩；任何回落都会打印警告并把词表口径写进报告。
 """
 import sys, os, re, zipfile, argparse, collections
 from lxml import etree
@@ -105,27 +106,60 @@ TYPO_WHITE = set('时时 一一 渐渐 常常 往往 刚刚 仅仅 逐步 层层
                  '默默 明明 白白 整整 处处 面面 年年 月月 天天 恰恰 断断 续续'.split())
 
 
-# ---------- 词表唯一真源（2026-10-30 立，用户：「审核结果不可控」） ----------
-# 为什么：竞品词表原先存三处（HTML 的 BG_VENDORS / upload-server.js 的 SERVER_VENDORS /
-# 本文件的 VENDORS_FALLBACK），且本文件靠一条正则去 2.2MB HTML 里捞——捞不到就**静默**退回
-# 38 家内置表（比真源少 62 家），审核结果会悄悄变松。
-# 现在：rules/vendors.json 是唯一真源；引擎两端由 WorkBuddy/招投标Skill/gen-engine-rules.js
-# 从它注入。本文件优先读真源，并且**任何回落都会打印警告**，不再静默降级。
-RULES_VENDORS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'rules', 'vendors.json')
+# ---------- 词表唯一真源（rules/*.json） ----------
+# 历史问题：竞品/客户词表曾分散在 HTML、upload-server.js 与脚本内置表三处，
+# 且脚本靠正则去 2.2MB HTML 里捞，捞不到就静默退回内置表（比真源少很多），
+# 审核结果会悄悄变松。现在本脚本直接读 skill 内 rules/*.json；
+# 引擎 engine/upload-server.js 的内联表由 S0 自检 server_selfcheck.py 校验与真源一致。
+# 任何回落都会打印警告并把词表口径写进报告，不再静默降级。
+RULES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'rules')
+RULES_VENDORS = os.path.join(RULES_DIR, 'vendors.json')
 _LIST_NOTE = ''
+_LIST_FROM = ''
 
-def _load_rules_vendors():
-    """读 rules/vendors.json；不存在或损坏返回 None。"""
+def _load_rules_data(fname):
+    """读 rules/<fname>；不存在或损坏返回 None。"""
     try:
-        if os.path.exists(RULES_VENDORS):
+        p = os.path.join(RULES_DIR, fname)
+        if os.path.exists(p):
             import json as _json
-            with open(RULES_VENDORS, encoding='utf-8') as fh:
-                vs = (_json.load(fh) or {}).get('vendors') or []
-            if vs:
-                return list(dict.fromkeys(vs))
+            with open(p, encoding='utf-8') as fh:
+                data = _json.load(fh)
+            if isinstance(data, dict):
+                return data
     except Exception:
         pass
     return None
+
+def _load_rules_vendors():
+    """读 rules/vendors.json；不存在或损坏返回 None。"""
+    d = _load_rules_data('vendors.json')
+    vs = (d or {}).get('vendors') or []
+    return list(dict.fromkeys(vs)) if vs else None
+
+def _load_rules_clients():
+    """读 rules/clients.json，合并 industry(kws+full) + aliases_ext + sales 为扫描词表。"""
+    d = _load_rules_data('clients.json')
+    if not d:
+        return None
+    kws = []
+    for item in d.get('industry') or []:
+        if isinstance(item, dict):
+            kws += [x for x in (item.get('kws') or []) if x]
+            if item.get('full'):
+                kws.append(item['full'])
+        elif item:
+            kws.append(str(item))
+    aliases = d.get('aliases_ext') or {}
+    if isinstance(aliases, dict):
+        for arr in aliases.values():
+            if isinstance(arr, list):
+                kws += [x for x in arr if x]
+    elif isinstance(aliases, list):
+        kws += [x for x in aliases if x]
+    kws += [x for x in (d.get('sales') or []) if x]
+    kws = list(dict.fromkeys(kws))
+    return kws or None
 
 def _load_clients_from_html():
     """从工作台 HTML 抽客户词表（BG_CLIENTS 的 kws）；失败回落内置表。"""
@@ -149,39 +183,43 @@ def list_source_note():
     return _LIST_NOTE or load_engine_lists()[2] or ''
 
 def load_engine_lists():
-    """载入词表。返回 (vendors, clients_kw, note)。顺序：真源 json → 工作台 HTML → 内置表(告警)。"""
-    global _LIST_NOTE
+    """载入词表。返回 (vendors, clients_kw, note)。顺序：rules/*.json → 工作台 HTML → 内置表(告警)。"""
+    global _LIST_NOTE, _LIST_FROM
     rv = _load_rules_vendors()
-    if rv:
-        cv, cn = _load_clients_from_html()
-        _LIST_NOTE = f'词表真源 rules/vendors.json（{len(rv)} 家）｜客户词 {len(cv)} 条'
-        return rv, cv, _LIST_NOTE
-    if not os.path.exists(WORKSPACE_HTML):
-        print(f'⚠️ 词表降级：rules/vendors.json 与工作台 HTML 都不可用，'
-              f'本次用内置 {len(VENDORS_FALLBACK)} 家（比真源少，可能漏检竞品名）', file=sys.stderr)
-        _LIST_NOTE = f'⚠️ 内置回落表（{len(VENDORS_FALLBACK)} 家）'
-        return VENDORS_FALLBACK, CLIENTS_FALLBACK, _LIST_NOTE
-    if not _load_rules_vendors():
-        print('⚠️ 词表降级：未找到 rules/vendors.json，改为从工作台 HTML 抽取（建议跑 gen-engine-rules.js 重建真源）',
-              file=sys.stderr)
-    try:
-        h = open(WORKSPACE_HTML, encoding='utf-8').read()
-        m = re.search(r"const BG_VENDORS = \[([\s\S]*?)\n\];", h)
-        vendors = re.findall(r"'([^']+)'", m.group(1)) if m else []
-        m2 = re.search(r"const BG_CLIENTS = \[([\s\S]*?)\n\];", h)
-        clients = []
-        if m2:
-            for kw in re.findall(r"kws:\[([^\]]+)\]", m2.group(1)):
-                ls = [x.strip().strip("'") for x in kw.split(',')]
-                clients += [x for x in ls if x]
-        vv = vendors or VENDORS_FALLBACK
-        _LIST_NOTE = f'工作台 HTML BG_VENDORS（{len(vv)} 家，未用真源）'
-        return vv, (clients or CLIENTS_FALLBACK), _LIST_NOTE
-    except Exception:
-        print(f'⚠️ 词表降级：解析工作台 HTML 失败，用内置 {len(VENDORS_FALLBACK)} 家', file=sys.stderr)
-        _LIST_NOTE = f'⚠️ 内置回落表（{len(VENDORS_FALLBACK)} 家）'
-        return VENDORS_FALLBACK, CLIENTS_FALLBACK, _LIST_NOTE
+    rc = _load_rules_clients()
+    if rv and rc:
+        _LIST_FROM = 'rules/*.json 真源'
+        _LIST_NOTE = f'词表真源 rules/vendors.json（{len(rv)} 家）｜rules/clients.json（客户词 {len(rc)} 条）'
+        return rv, rc, _LIST_NOTE
 
+    # 真源不全 → 尝试工作台 HTML；再不行用内置表，并明确指出缺哪份
+    vend_src = 'rules/vendors.json' if rv else None
+    cli_src = 'rules/clients.json' if rc else None
+    if not vend_src:
+        print('⚠️ 词表降级：未读到 rules/vendors.json，尝试工作台 HTML / 内置表', file=sys.stderr)
+    if not cli_src:
+        print('⚠️ 词表降级：未读到 rules/clients.json，尝试工作台 HTML / 内置表', file=sys.stderr)
+    if os.path.exists(WORKSPACE_HTML):
+        try:
+            h = open(WORKSPACE_HTML, encoding='utf-8').read()
+            if not rv:
+                m = re.search(r"const BG_VENDORS = \[([\s\S]*?)\n\];", h)
+                vs = re.findall(r"'([^']+)'", m.group(1)) if m else []
+                rv = list(dict.fromkeys(vs)) if vs else None
+            if not rc:
+                cv, _ = _load_clients_from_html()
+                rc = cv if cv and cv != CLIENTS_FALLBACK else None
+        except Exception:
+            pass
+    if not rv:
+        rv = VENDORS_FALLBACK
+        vend_src = f'⚠️ 内置回落表（{len(rv)} 家）'
+    if not rc:
+        rc = CLIENTS_FALLBACK
+        cli_src = f'⚠️ 内置回落表（{len(rc)} 条）'
+    _LIST_FROM = f'{vend_src} + {cli_src}'
+    _LIST_NOTE = f'{_LIST_FROM}｜竞品 {len(rv)} 家｜客户词 {len(rc)} 条'
+    return rv, rc, _LIST_NOTE
 
 def extract_text(path):
     """zipfile+lxml 直读，返回(lines, ni_pages_hint)。表格行会被渲染两遍（计数须回 XML 层复核，见 SKILL Step 3.7①）"""
@@ -560,10 +598,11 @@ def main():
     args = ap.parse_args()
 
     if args.no_engine_list:
-        vendors, clients, cats = VENDORS_FALLBACK, CLIENTS_FALLBACK, []
+        vendors, clients = VENDORS_FALLBACK, CLIENTS_FALLBACK
         globals()['_LIST_NOTE'] = f'⚠️ 手动指定内置回落表（{len(VENDORS_FALLBACK)} 家，仅供对照）'
+        globals()['_LIST_FROM'] = '内置回落表（--no-engine-list）'
     else:
-        vendors, clients, cats = load_engine_lists()
+        vendors, clients, _note = load_engine_lists()
 
     exempt_clients = [c.strip() for c in args.client.split(',') if c.strip()]
     lines = extract_text(args.docx)
@@ -868,7 +907,7 @@ def main():
     w(f"- 体量：{st['size_mb']} MB ／ 段落 {st['_paras']} ／ 表格 {st['tables']} ／ 图 {st['media']} ／ 分节符 {st['sectPr']}")
     w(f"- 创建时间：{st['created']}　修订痕迹：插入 {st['ins']} / 删除 {st['del']}（非 0 说明留有修订未接受）")
     w(f"- 图片对账：media {st['media']} vs rels 引用 {st['img_ref']}（缺失 {len(st['img_missing'])}）")
-    w(f"- 词表来源：{'本机审核工作台' if os.path.exists(WORKSPACE_HTML) and not args.no_engine_list else '内置回落表'}\n")
+    w(f"- 词表来源：{_LIST_FROM}\n")
     w("> 说明：无招标文件，本报告**不含★条款响应与评分对照**；" \
       "发现问题的重心是**已写死的真值**（他厂资料 / 他客名称 / 真人简历），而不是占位符本身。\n")
 

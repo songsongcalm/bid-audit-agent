@@ -2,7 +2,7 @@
 
 > 本文件为项目架构与能力说明，不是 agent-compose 挂载的 skill 文件；实际挂载的 skill 位于 `skills/bidding-tendering/SKILL.md`（frontmatter `name: bidding-tendering`，目录名与 name 一致）。
 >
-> 本项目的审核能力来源于内部 `bidding-tendering` skill 的**完整审核子集**：包含全部审核脚本（26 个）、审核判据/参考文档（9 份）、审核报告模板（3 份）与真实规则词表（`rules/*.json` 5 份），与服务器审核部分同源同版本；**不包含**写标书、写技术需求书、立项报告、点对点应答生成、材料入库等能力（这些只保留在本机完整 skill，不部署、不入库）。
+> 本项目的审核能力来源于内部 `bidding-tendering` skill 的**完整审核子集**：包含全部审核脚本（27 个）、审核判据/参考文档（9 份）、审核报告模板（3 份）与真实规则词表（`rules/*.json` 5 份），与服务器审核部分同源同版本；**不包含**写标书、写技术需求书、立项报告、点对点应答生成、材料入库等能力（这些只保留在本机完整 skill，不部署、不入库）。
 >
 > 授权：仅限考核评估用途，**禁止商用**、再分发或生产部署（见 `LICENSE`）。客户/友商/品类/错别字检查词表（`rules/*.json` 与服务器 `private.json`）属于审核规则，**保留不脱敏**（否则无法按真实词表审核）；服务器与仓库不保留真实投标文件与真实审核报告内容。
 
@@ -54,7 +54,7 @@ OctoBus 网关（127.0.0.1:9000，不对公网）
 ## 五、数据安全与授权边界
 
 - `LICENSE`（中英双语）：仅限评估用途，**禁止商用**、再分发、衍生作品或生产部署。
-- `skills/bidding-tendering/rules/*.json`：5 份真实审核规则词表（客户 77/4/254、友商 90、产品线 8、无关品类、错别字/标点），仓库与服务器**同源保留、不脱敏**；服务端另通过 `BID_AUDIT_PRIVATE_CONFIG` 读取 `/opt/bid-audit-private/private.json`（395 客户 / 92 友商 / 6 废标词 / 3 豁免，不入库、不经 Agent 传递）。**客户/友商名称清单是审核用候选检查词表，不是敏感数据；脱敏会导致无法审核**。
+- `skills/bidding-tendering/rules/*.json`：5 份真实审核规则词表（客户 77/4/254、友商 90、产品线 8、无关品类、错别字/标点），仓库与服务器**同源保留、不脱敏**；消费点可核对代码：`audit_bid_template.py` 直读 `vendors.json`/`clients.json`，`check_typos.py` 直读 `typo.json`，`server_selfcheck.py`（S0）校验全部 5 份与 `engine/upload-server.js` 内联表逐项一致（实测「规则 5/5｜引擎内联表同步 5/5」）；服务端另通过 `BID_AUDIT_PRIVATE_CONFIG` 读取 `/opt/bid-audit-private/private.json`（395 客户 / 92 友商 / 6 废标词 / 3 豁免，不入库、不经 Agent 传递）。**客户/友商名称清单是审核用候选检查词表，不是敏感数据；脱敏会导致无法审核**。
 - `.gitignore` 排除 `.env`、`private-config/`、`*.pdf`、`*.docx`、`private-output/`、`output/`；真正敏感的投标文件正文与审核报告内容不入库、不上服务器（仅本机离线私有归档）。
 - 仓库内无明文密钥、无服务器密码、无真实投标文件/真实审核报告内容；服务器公网地址仅出现在第八章可直接复制的运维/提交说明中。
 - 审核完成后由宿主机 cron 清理已审核源文件，只保留报告（详见 README §8.10）。

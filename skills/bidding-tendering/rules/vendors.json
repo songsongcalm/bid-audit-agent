@@ -1,13 +1,12 @@
 {
  "meta": {
   "purpose": "竞品/他厂厂商名词表（投标审核 A1 检测）——唯一真源",
-  "owner": "李强",
-  "updated": "2026-10-30",
-  "source": "从 bidding-check-workspace.html 的 BG_VENDORS 抽出（原权威源），转为 JSON 单源",
+  "owner": "bid-audit-agent 项目组",
+  "updated": "2026-12-16",
+  "source": "竞品/他厂厂商名单（90 家），由内部审核工作台历史他厂出现记录整理",
   "consumers": [
-   "skills/bidding-tendering/scripts/audit_bid_template.py（load_engine_lists 首选读本文件）",
-   "WorkBuddy/招投标Skill/bidding-check-workspace.html（BG_VENDORS，由 gen-engine-rules.js 注入）",
-   "WorkBuddy/招投标Skill/upload-server.js（SERVER_VENDORS，同上）"
+   "skills/bidding-tendering/scripts/audit_bid_template.py（A1 检查直接读取本文件）",
+   "skills/bidding-tendering/engine/upload-server.js（SERVER_VENDORS 内联表，由 server_selfcheck.py 校验与真源一致）"
   ],
   "my_brands_excluded": [
    "青藤",
@@ -17,7 +16,7 @@
    "蜂巢",
    "深睿"
   ],
-  "rule": "改词表只改本文件，然后跑 gen-engine-rules.js 注入两端；不要手改 HTML/JS 里的数组"
+  "rule": "改词表只改本文件；改完同步 engine/upload-server.js 的内联表并通过 server_selfcheck.py（引擎内联表同步 5/5）"
  },
  "count": 90,
  "vendors": [

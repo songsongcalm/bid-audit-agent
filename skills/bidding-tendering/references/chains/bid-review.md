@@ -129,7 +129,7 @@ $PY $S/bid_checklist.py 投标.docx --rfp 招标文件.docx --client 客户名 [
 | 13 | **截图举证核查** | 某小节 0 图＝🔴无举证；有图无关键词＝🟡须人看；命中也要抽验（OCR 只证明字在） | Step 3.16 |
 | 13b | **图内敏感信息遮盖** | 第三方公司名/竞品名/客户名/书签栏要打码＋**验收不能只用 OCR**（灰字会假阴性）→ 必须"像素结构 + 目视拼图"双通道换原理再验；用区域众数色填、不裁剪 | Step 3.18 |
 | 14 | **「字段为空」两陷阱** | `numPr`/域代码/`sdt` 有内容不算空；报矛盾前先分清**源稿 vs 成品** | Step 3.13 |
-| 15 | **词表只有一个真源** | 竞品/客户词表只改 `rules/*.json`，然后跑 `~/WorkBuddy/招投标Skill/gen-engine-rules.js` 注入引擎两端；**审核前先 `--check`**（不一致退码 1）。勿手改 HTML/JS 里的数组 | `tool-guide.md` |
+| 15 | **词表只有一个真源** | 竞品/客户词表只改 `rules/*.json`；脚本直读，引擎内联表由 `server_selfcheck.py` 校验一致（审核前 S0 必跑，不一致 EXIT 1）。勿手改 HTML/JS 里的数组 | `tool-guide.md` |
 | 15b | **审核逻辑仍双端** | 判定逻辑（`bgLocal.analyze()` ↔ `upload-server.js /api/check`）是两套实现，改任一端必须同步另一端并逐条 diff；**词表不在此列**（走 #15 生成器，别手抄） | 见下 |
 | 16 | **资质速查** | CCRC/ISO27001/27701/CMMI/ITSS/涉密/商密/安许/CNNVD/CVE 十项 | `bid-review.md` 末节 |
 

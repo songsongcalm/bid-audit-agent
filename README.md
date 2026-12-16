@@ -4,11 +4,42 @@
 
 > **授权与使用边界**：仅限考核评估用途，**禁止商用**、再分发或生产部署，详见根目录 `LICENSE`。仓库与服务器演示环境不含真实投标文件与真实审核报告；审核用客户/竞品/废标词表属于检查规则（不是标书/报告内容），仓库 `skills/bidding-tendering/rules/*.json` 与服务器审核规则同源保留、不脱敏。仓库与服务器部署同一份**完整审核子集** skill（46 文件逐字节一致：审核脚本、判据文档、报告模板、规则词表同源），不含写标书等写链能力；原完整 skill 仅保留在本机开发环境，不部署、不入库。
 
-## 一、功能与场景
+> **运行环境与登录信息（考核交付物②）**：**登录地址 `60.205.190.4`｜用户名 `root`｜SSH 端口 `22`**。登录方式为 SSH 公钥登录：考官公钥按考核说明写入服务器 `/root/.ssh/authorized_keys`（公钥由考官提供；仓库不保存任何密码、私钥或 API Key）。`agent-compose`（`127.0.0.1:7410`）与 `OctoBus`（`127.0.0.1:9000`）只监听本机回环、不对公网发布；SSH 登录后按 §八 的命令即可核验项目、触发器、能力集、显式方法与审计日志。
+>
+> **考核要求对照（交付物①/② 与 §3.4 / §5）**：
+>
+> | 考核要求 | 本仓库 / 服务器对应 | 位置 |
+> |---|---|---|
+> | GitHub 仓库含全部源码、配置、知识与规则文件 | `agent-compose.yml`、`octobus-service/`、`skills/bidding-tendering/`（46 文件 = `SKILL.md` + 27 脚本 + 9 判据文档 + 5 规则词表 + 3 模板 + 引擎）、`ops/`、`tests/`、`docs/`、`workspace/` | §二、§三、§四；`git ls-files` |
+> | README：部署说明 | 部署步骤、运行状态、逐条验收命令与实测输出 | §三、§七、§八 |
+> | README：设计说明 | 模型/脚本分工、为什么经 OctoBus、10 个能力方法与边界、知识与判据 | §四 |
+> | README：实施过程中遇到的问题及处理方式 | 24 条真实问题记录（现象 → 定位 → 处理 → 验证） | §五 |
+> | 不得含明文密钥，凭据一律以环境变量占位 | `.env.example` 只含占位值；真实 `.env` 被 `.gitignore` 排除；模型 Key 仅注入 daemon 环境；仓库工作树与 git 历史扫描 0 命中 | §三 0)、§六 |
+> | 自拟课题在 README 说明场景与预期价值 | 标书合规/材料混用自动审核（安全运营方向）：场景、预期价值、边界 | §一 |
+> | 服务端口暴露范围与鉴权 | 控制面 Bearer Token（无 token 返回 401）；OctoBus `IncludeAllMethods=false` 显式 10 方法；两者只绑 `127.0.0.1`；安全组仅开放 SSH 22 | §二、§四、§8.7 |
+> | 知识实质性（§5.2 四正五反口径） | 具体可执行判据、失效与误判经验、真实数据提炼、非显然取舍、规则 → 代码消费点 | §四「知识与判据」 |
+> | 交付前五项自检 | 重启自恢复、项目/触发器与能力集可查、至少一轮完整运行留痕、仓库无明文密钥；考官公钥由考官提供后写入 `authorized_keys` | §七、§8.0、`docs/部署状态-服务器实测.md` 第十三节 |
 
-- **场景**：安全厂商售前/交付团队在投标文件提交前，对照招标文件/技术需求书检查：客户名/竞品名残留、废标风险（密封/盖章/截止时间）、错别字、正偏离、无出处表述、文字冗余、应答口吻/举证悬空、结论证据链。
-- **价值**：将手工对话框审核变为服务器上定时/手动可复跑、每次结果一致、调用可审计、结论带原文证据的自动化 Agent；确定性检查由代码完成，模型只做语境判断与整合建议。
-- **边界**：只做审核，不含写标书、写技术需求书、立项报告、点对点应答生成、材料入库等能力；**审核用客户/竞品/废标词表是规则清单，不脱敏**（仓库与服务器 `skills/bidding-tendering/rules/*.json` 同源同版本；服务器 OctoBus 另注入 `/opt/bid-audit-private/private.json`）；真实标书源文件审核完成后自动清理；真实标书与真实审核报告已移出服务器与仓库（仅存本机仓库外私有归档），服务器只保留脱敏样例与基于样例的演示报告。
+## 一、场景与预期价值（自拟课题说明）
+
+本课题自拟为「投标文件合规与材料混用自动审核」，属**安全运营（投标合规审核）**方向，服务于安全厂商售前/交付团队的投标前检查。仓库与服务器演示环境只用脱敏样例验证，不含真实标书与报告内容。
+
+### 场景
+
+- 安全厂商售前/交付团队在投标文件提交前，对照招标文件/技术需求书检查：客户名/竞品名残留、废标风险（密封/盖章/截止时间）、错别字、正偏离、无出处表述、文字冗余、应答口吻/举证悬空、结论证据链。
+- 单份标书体量大（开发阶段实测真实标书 888 页、115MB 级），人工逐项核对耗时且易漏；不同人/不同轮次口径不一致；审核结论缺少可追溯的原文证据。
+- 手工对话框审核不可复跑、不可审计，无法证明「调用了哪些检查、依据哪条规则、命中了哪一行」。
+
+### 预期价值
+
+- **自动初筛 + 语境研判**：确定性检查（词表命中、截止日期计算、正则/标点、偏离表解析、原文包含校验）由脚本 / OctoBus 能力完成，每次结果一致；模型只做语境判断、定级与整改建议整合。实测真实标书全量链路：引擎阶段 13.4 秒、模型判读 615.6 秒，产出 53,346 B HTML 报告（§七）。
+- **降低废标与串稿风险**：覆盖客户/竞品名残留、截止/密封/盖章、正偏离待核、无出处表述、错别字/标点、口吻/举证悬空等高频问题，输出可定位到行/节/表的整改清单与原文证据。
+- **可审计、可复跑**：所有能力调用经 OctoBus 网关并写审计日志（`grpc_code: OK`），关键结论带 `ledgerId` 并经 `VerifyEvidence` 回原文校验；触发、运行记录、报告产出与源文件清理全链路留痕。
+- **数据最小化**：审核完成后自动清理服务器上的已审源文件，只保留报告；仓库与服务器不含真实标书正文与真实审核报告内容。
+
+### 边界
+
+- 只做审核，不含写标书、写技术需求书、立项报告、点对点应答生成、材料入库等能力；**审核用客户/竞品/废标词表是规则清单，不脱敏**（仓库与服务器 `skills/bidding-tendering/rules/*.json` 同源同版本；服务器 OctoBus 另注入 `/opt/bid-audit-private/private.json`）；真实标书源文件审核完成后自动清理；真实标书与真实审核报告已移出服务器与仓库（仅存本机仓库外私有归档），服务器只保留脱敏样例与基于样例的演示报告。
 
 ## 二、技术架构
 
@@ -41,7 +72,20 @@
 1. 云服务器：2核4G 及以上 / 40G+ / Ubuntu 22.04 或 24.04 / Docker + docker compose / 公网出站
 2. 官方镜像：`ghcr.io/chaitin/agent-compose`、`ghcr.io/chaitin/agent-compose-guest`、`ghcr.io/chaitin/octobus`
 3. 模型 API Key（DeepSeek）
-4. SSH 公钥写入 `~/.ssh/authorized_keys`
+4. 考官 SSH 公钥写入 `~/.ssh/authorized_keys`（`chmod 600`；登录信息见文首）
+
+### 0) 凭据与环境变量（全部以环境变量占位，真实值不入库）
+
+仓库只提供 `.env.example` 模板（占位值），复制为 `.env` 并填入真实值后执行 `set -a; . ./.env; set +a` 再运行下方 `docker run`；`.env` 已被 `.gitignore` 排除，**仓库内不存在任何明文密钥**。
+
+| 变量（`.env.example`） | 用途 | 传递到容器 |
+|---|---|---|
+| `MODEL_PROVIDER` / `MODEL_API_KEY` / `MODEL_BASE_URL` | 模型服务商、Key、端点（DeepSeek） | 仅 daemon：`LLM_API_ENDPOINT` / `LLM_API_PROTOCOL` / `LLM_API_KEY`（由 `.env` 的 `MODEL_*` 传入），真实 Key 不进 guest |
+| `AGENT_COMPOSE_AUTH_TOKEN` | agent-compose 控制面 Bearer Token | `docker run -e AGENT_COMPOSE_AUTH_TOKEN` |
+| `OCTOBUS_ADMIN_TOKEN` | OctoBus 管理令牌（`setup-octobus.sh` 读取） | 容器内变量名 `OCTOBUS_BOOTSTRAP_ADMIN_TOKEN`（用于 `octobus` CLI） |
+| `OCTOBUS_ADDR` | OctoBus 地址（默认 `http://127.0.0.1:9000`） | daemon Settings API / 宿主机 CLI |
+| `HTTP_LISTEN` | daemon 容器内监听地址（`0.0.0.0:7410`，仅绑定宿主机回环） | `docker run -e HTTP_LISTEN` |
+| `BID_AUDIT_PRIVATE_CONFIG` | OctoBus 私有词表路径（`/opt/private/private.json`） | `docker run -e BID_AUDIT_PRIVATE_CONFIG` |
 
 ### 1) 启动 agent-compose daemon（restart:always，控制面鉴权）
 
@@ -53,9 +97,9 @@ docker run -d --name agent-compose-daemon --restart always \
   -e AGENT_COMPOSE_AUTH_TOKEN="$AGENT_COMPOSE_AUTH_TOKEN" \
   -e HTTP_LISTEN=0.0.0.0:7410 \
   -e AGENT_COMPOSE_RUNTIME_BASE_URL=http://agent-compose-daemon:7410 \
-  -e LLM_API_ENDPOINT=https://api.deepseek.com \
+  -e LLM_API_ENDPOINT="${MODEL_BASE_URL:-https://api.deepseek.com}" \
   -e LLM_API_PROTOCOL=chat_completions \
-  -e LLM_API_KEY="$DEEPSEEK_API_KEY" \
+  -e LLM_API_KEY="$MODEL_API_KEY" \
   -e LLM_MODEL=deepseek-flash \
   -e CAP_GRPC_LISTEN=0.0.0.0:7411 \
   -e CAP_GRPC_TARGET=agent-compose-daemon:7411 \
@@ -139,6 +183,68 @@ sudo bash ops/setup_cleanup_cron.sh
 - 实测例子：样例标书中“示例客户甲”命中 CheckClientName，但服务包按语境界面判为业绩语境 → 降级 WARN；模型确认为误报并建议脱敏；“未按规定密封/未加盖公章”判为真实废标风险；“投标截止时间 2026-12-10”经日期计算判为已过期。
 - **输入支持**：`text` 纯文本或 `docx_base64`（服务包内 `docx_to_text.py` 用标准库提取段落+表格行，无需 python-docx）。
 
+### 知识与判据（对应考核说明 §5.2 知识实质性口径）
+
+> 口径：**词表是配置（标识清单/字段映射），不构成方法论**；构成实质经验的是下面这些「可执行判据 + 失效/误判经验 + 真实数据提炼 + 非显然取舍」，以及它们在代码流程中的实际消费点。每条判据都标出所在文件/函数/规则 ID，便于直接核对代码。
+
+#### 1) 具体可执行判据（阈值 / 特征串 / 可判别条件）
+
+| 判据 | 可执行条件（代码事实） | 代码消费点 |
+|---|---|---|
+| A1 竞品/他厂名 | 90 家词表；命中行含 `业绩`、`案例`、`项目经验`、`合同名称`、`甲方`、`乙方`、`授权`、`代理`、`联合体`、`分包`、`竞品`、`友商`、`对比`、`对标`、`集成商`、`原厂` 等语境词 → 豁免；表格行命中单元格落在「合同名称/业绩/甲方」列 → 豁免；**被豁免命中逐条进报告，不静默丢弃** | `scripts/audit_bid_template.py`（A1 段 `A1_EXEMPT_CTX` / `exempt_table_cells`）；`octobus-service/bid-audit/bin/bid-audit.js` `CheckCompetitor` |
+| A2 其他客户名 | 合并词表 `rules/clients.json`（行业精选 77 + 简称扩展 4 + 全量 254，合并去重 393 条）；命中行含 `业绩`、`案例`、`项目经验`、`职务` 等语境 → 豁免；一行 `项目` ≥2 次视为业绩/简历表 → 豁免；自身品牌/授权客户豁免 | `scripts/audit_bid_template.py`（A2 段）；`bin/bid-audit.js` `CheckClientName`（服务端私有词表 395 条，业绩语境降级 WARN） |
+| 截止时间过期 | 支持 `投标/响应/递交/提交/报价截止时间` 或 `截止日期` + `2026年12月10日` / `2026-12-10` / `2026/12/10` 三种日期写法；**按北京时间 UTC+8 显式换算** `Date.UTC(y, mo-1, d, hh-8, mm, 59)`，早于当前时间 → BLOCK；非法日期（如 2 月 31 日）不误报 | `bin/bid-audit.js` `CheckFatalRisk`（日期解析段） |
+| 错别字/文字硬伤 | ① `TYPO_VACCINE` 34 对高置信单向「错误形态」；② `TYPO_WHITE` 67 个叠词白名单；③ `TYPO_BOUNDARY_FP` 130 个 PDF 换行词边界噪声字；④ `rules/typo.json` 17 条正则（探针 E：句号错位/标点混排/缺谓语，双标点/占位符/衍字等）；⑤ `X→X` 恒等条目一律过滤 | `scripts/check_typos.py`（`TYPO_VACCINE`、`TYPO_WHITE`、`TYPO_BOUNDARY_FP`、`load_typo_rules()`）；`engine/upload-server.js` `typoLib`（同源 17 条，S0 自检校验一致） |
+| 正偏离 | 只认**偏离表行**中判定列命中「正偏离」且不含「不满足/无偏离/负偏离」的行；解析招标/投标参数项并拆分，输出 `extra_params` 待核，不把正文宣传语「优于」当正偏离 | `scripts/check_positive_deviation.py`（`rows` 解析）；OctoBus `CheckPositiveDeviation` |
+| 无出处表述 | 从投标文本抽承诺性/指标性表述，逐项在招标文本中做包含核验；**未提供 `tender_text` 返回 `Skipped INFO` 跳过，不臆造结论** | `scripts/check_unsourced_terms.py`；OctoBus `CheckUnsourcedTerms` |
+| 文字冗余/改稿 diff | 单稿：叠字/词重复/残句/符号失配；双稿：段级增删/整段删除；正文重复按阈值输出候选 | `scripts/check_revision_diff.py`；OctoBus `CheckRedundancy` |
+| 应答口吻/举证悬空 | T1 义务动词正则（主体错位；白名单 `所[需]`、`需求`、`需要`、`必[需须]` 按命中前 2 字~后 1 字窗口判定）；T2「证明材料如下」辖域内 0 图；聚合为 INFO，不逐条刷屏 | `scripts/check_response_tone.py`（`TONE_WHITELIST`、`CLAIM_KW`）；`bin/bid-audit.js` `CheckResponseTone` |
+| 结论证据链 | `VerifyEvidence`：claim 必须逐字出现在 `source_text`（忽略空白差异）；claim 为空 → `INFO` 未执行；`source_text` 为空 → `BLOCK/NoSource` 缺证据；不命中 → 提示回原文摘逐字片段 | `bin/bid-audit.js` `VerifyEvidence`（JS 原生） |
+| 空输入 | 所有文本类方法与 `RunFullReview` 在 `text`/`docx_base64` 为空或提取为空时返回 `Input/Empty` INFO 与 summary「输入为空，未执行检查」；不返回 0 命中假装「通过」 | `bin/bid-audit.js`（统一入口守卫） |
+
+#### 2) 失效与误判经验（真实踩过并已修复）
+
+- **竞品名在业绩/合同语境误报**：一次真实审核报出 8 条「奇安信」，全部是业绩表里的合同甲方/乙方（判例 `C-20261103-06`，用户当场判误报）。修复：命中先看语境，业绩/合同/授权语境豁免并列入「已豁免 N 处」清单；只有方案正文、宣传对比、无关章节才算串稿。
+- **客户名在简历/业绩表连列误报**：国开行实测 19 条误报——团队简历表一行连列多个项目是正当的。修复：一行 `项目` ≥2 次视为业绩表豁免；`EXEMPT_CTX` 增加 `职务`。
+- **错别字疫苗恒等条目**：`TYPO_VACCINE` 曾同时存在 `增殖税→增值税` 与 `增值税→增值税`，导致所有正常「增值税」命中；修复：删除恒等条目 + 服务层 `X→X` 过滤 + 回归用例。
+- **口吻白名单作用域**：`TONE_WHITELIST` 只对命中片段本身 search，导致「我司需要提供」「系统必须支持」误报；修复：看命中前 2 字~后 1 字窗口再匹配白名单。
+- **截止时间时区漏报（漏报级）**：容器 UTC 把北京时间截止时间晚算 8 小时（北京时间 09:00 截止、10:00 审核仍判未到期）；修复：显式 UTC+8 换算 + 日期合法性校验（2 月 31 日不报）。
+- **PDF 抽取叠字假阳性**：PDF 按行切分后相邻词同字（符合+合规、执行+行为等）被 `(.)\1` 误判；三份投标 PDF 实测叠字探针命中 100% 落在 `TYPO_BOUNDARY_FP` 集合 → 整体豁免。
+- **VerifyEvidence 空输入误判**：claim 为空直接判「疑似凭空生成」，把参数缺失当模型造假；修复：空 claim → INFO，无 source → BLOCK/NoSource，原文包含忽略空白差异。
+- **空输入 fail-open**：文本为空时返回 0 命中被误读为「检查通过」；修复：统一 `Input/Empty` INFO + summary 明示未执行。
+
+#### 3) 源自真实数据的提炼（不是拍脑袋权重）
+
+- 规则词表来自真实审核台账与客户清单：客户 77（行业精选）+ 4（简称扩展）+ 254（全量客户名单），合并去重 393 个关键词；他厂/竞品 90 家（含我方品牌排除表 6 个）；我司产品线 8 组；无关品类 23 类；文字硬伤 17 条正则 + 疫苗 34 对。**这些是候选检查清单（配置）**，真正决定质量的是上面的判据与误报抑制。
+- 错别字疫苗与边界噪声来自真实投标文档样本：疫苗只收「错误形态几乎必错」的单向对（明确不收「权利/权力」「化装/化妆」这类语境歧义词）；`TYPO_BOUNDARY_FP` 来自三份投标 PDF 实测（叠字探针命中 100% 落入该集合）。
+- 全量审核流程统计来自真实 888 页标书：`review_bid.py` 18/19 步完成（S8 因缺历史稿按声明跳过）、S2d 分块通读 129/129 块产出候选 150 条；最终报告 42,428 字节、整改清单 11 条（开发阶段）；2026-12-16 端到端复跑：结论 17 节、整改清单 13 条（P0 2 / P1 4 / 提示 3 / 合规 4）、报告 53,346 字节。
+- 能力调用频次用于验证网关确实被真实调用而非摆设：审计日志中 `VerifyEvidence` 192 次、`RunFullReview` 4 次、各 `Check*` 1 次以上（随运行次数增长），全部 `grpc_code: OK`。
+
+#### 4) 存在非显然的取舍
+
+- **业绩语境的客户/竞品名不是直接放过，也不是一律 BLOCK**：降级 WARN + 逐条列出「已豁免」让复核可推翻；原因是这类命中在真实标书里绝大多数是合法业绩举证（实测 8 条/19 条误报），一律废标会淹没真问题。
+- **正偏离只认偏离表行**：正文「优于/领先」等宣传语误报率过高，宁可漏掉宣传语，也不把非偏离表表述当正偏离结论；输出「待核」而非直接判定成立。
+- **缺招标文件时无出处检查显式跳过**：`CheckUnsourcedTerms` 没有 `tender_text` 返回 `Skipped INFO`，宁可不判定，也不凭空生成「无出处」结论。
+- **视觉/版式与文字层分开**：图片/截图/证书水印/逐张看图属人工或视觉专项，文本层只给「视觉/原件复核待人工」；模型提示词明确禁止写「已看图」。原因是文本层无法验证图像内容，混在一起会制造无法核验的结论。
+- **空输入返回「未执行」而不是「0 命中通过」**：把 fail-open 改成显式 INFO，避免空文件/提取失败被当成合规。
+- **模型不直接产出未核验结论**：模型只做语境研判与整合建议，关键结论必须带 `ledgerId` 并经 `VerifyEvidence` 回原文校验；这是「结论有证据支撑」的硬闸门。
+- **词表（配置）与方法论（判据）的边界**：字段映射、枚举转换、客户/厂商名称清单属于配置；误报语境豁免、截止时间换算、正偏离只认偏离表行、空输入/缺证据处理、定级与人工确认边界才是知识。仓库把两者分开：`rules/*.json` 是配置真源，判据逻辑在 `scripts/` 与 `bin/bid-audit.js`。
+
+#### 5) 声明的规则 → 代码实际消费点（对应「声明的规则未被实际使用」扣分项）
+
+| 规则/知识文件 | 代码消费点（可核对） |
+|---|---|
+| `rules/vendors.json`（90 家） | `scripts/audit_bid_template.py` `_load_rules_vendors()` 直接读取 → A1 检查；`engine/upload-server.js` `SERVER_VENDORS` 由 S0 自检校验一致 |
+| `rules/clients.json`（77+4+254） | `scripts/audit_bid_template.py` `_load_rules_clients()` 合并 393 词直接读取 → A2 检查；`SERVER_CLIENT_SALES` 由自检校验一致 |
+| `rules/products.json`（8 组） | `engine/upload-server.js` `SERVER_PRODUCTS` → `detectProducts()`；自检校验一致 |
+| `rules/categories.json`（23 类） | `engine/upload-server.js` `PRODUCT_CATEGORIES` → 材料混用 A3 检测（品类词 + 产品化后缀才算，能力词不报）；自检校验一致 |
+| `rules/typo.json`（17 条正则） | `scripts/check_typos.py` `load_typo_rules()` 直接读取；`engine/upload-server.js` `typoLib`（同源），自检校验一致 |
+| `rules/*.json` 全部 5 份 | `scripts/server_selfcheck.py`（S0，审核前必跑）：校验解析/非空 + 与引擎内联表逐项一致，实测「规则 5/5 可解析｜引擎内联表同步 5/5」，不一致 EXIT 1 |
+| `references/*.md` 审核判据 | `skills/bidding-tendering/SKILL.md` 流程步骤引用；全量审核由 `review_bid.py` 编排到 S0–S12，渲染闸门 `render_review_report.py` 强制覆盖表/人工专项/台账对账 |
+| OctoBus 私有词表 `/opt/bid-audit-private/private.json`（395/92/6/3） | `octobus-service/bid-audit/bin/bid-audit.js` 通过 `BID_AUDIT_PRIVATE_CONFIG` 读取，10 个 RPC 实际使用 |
+
+**自检方式（移除该知识后输出是否变化）**：移除词表 → `CheckClientName`/`CheckCompetitor` 命中归零；移除语境豁免 → 真实标书重新出现 8 条/19 条误报；移除 `TYPO_BOUNDARY_FP` → PDF 叠字探针 100% 变成误报；移除 UTC+8 换算 → 截止时间过期漏报 8 小时；移除 `VerifyEvidence` → 模型结论无法回原文校验。每项判据都会改变输出，不是装饰性文档。
+
 ### 为什么经 OctoBus 网关
 
 不经网关直调后端会绕过鉴权与审计：谁调的、何时调的、调了什么都追不到；后端端口暴露还会扩大攻击面，且缺少统一限流与白名单。  
@@ -199,11 +305,14 @@ sudo bash ops/setup_cleanup_cron.sh
 23. **仓库完整审核子集与服务器数据最小化（2026-12-16）**：仓库 `skills/bidding-tendering/` 重建为**完整审核子集**（46 文件：`SKILL.md` + 27 scripts + 9 references + 5 rules + 3 assets + `engine/upload-server.js`），46 个文件（含审核语义版 `SKILL.md`）与服务器部署 skill **逐字节一致**；删除仓库顶层重复的 `scripts/`、`references/`、`assets/`、`config/` 与无引用的 `docs/official/`、`deploy-on-server.sh`，测试直接跑 `skills/bidding-tendering/scripts/`，本地 12/12 通过。服务器删除 `real_final/`、历史 `archived_reports/`、历史 `sandboxes`/`workspaces`、`/opt/bid-audit-skill/`、`workspace/skill/` 副本、过期 skill 缓存快照、`/tmp` 敏感残留与 `/root/.bash_history`；`final_report.{html,md}` 替换为脱敏样例 demo 报告（9,502 / 4,489 字节）；**审核规则词表（`private.json` 与 skill `rules/*.json`）保留不动**；审核 skill 46 文件（与仓库一致）与 `private.json` 保留。`LICENSE` 补中英双语“禁止商用”。
 24. **全量渲染闸门两连拦（缺节 / P0 定位锚）与 `--check-only` 不一致（2026-12-16，内容约束 + 自检可靠性）**：① 11:08 轮模型结论缺章节，被渲染器 `REQUIRED_SECTIONS`/`EXPECTED_SECTIONS` 拒绝出报告（闸门本身正确）→ 阶段二 prompt 增加「缺节＝白跑」硬约束（按 16 节模板逐节写全，缺一即 preflight 不过）；② 11:28 轮 16 节齐全，但 P0 位置写 `投标文件 L46–L141` 被 `_LOC_ANCHOR` 拦下；排查同时发现 prompt 原示例「底稿 S11」也过不了该正则，且 `--check-only` 未调用 `check_p0_traceability` 导致本地自检假通过。修复：`_LOC_ANCHOR` 增加 `L\s*\d+|S\s*\d+`；`--check-only` 与正式渲染共用全部闸门（补 `_require_scope`/`_require_images`/`check_p0_traceability`）；prompt 明确 P0 位置必须含定位锚（第 N 行 / 第 N 章(节) / N.N / P4 / 条款号 / 附件(附表)名 / 偏离表 / 表 N / 图 N），示例改为「投标文件 第 42-43 行（采购需求偏离表落款）」并禁止「全文」「详见底稿」等泛化词。验证：原稿直接渲染 exit 0、把位置改成「全文」的坏稿 `--check-only` exit 2、本地 12/12 回归通过。随后 11:45–11:56 端到端成功：引擎 run `30b05e69…` 13.4s、模型 run `bc316644…` 615.6s，结论 17 节（元信息 + 16 节）、整改清单 13 条（P0 2 / P1 4 / 提示 3 / 合规 4），报告 53,346 B，服务端留存 `full_report.{html,md,worksheet.md}`（53,346 / 37,964 / 63,781 B，见 `docs/部署状态-服务器实测.md` 第十二节）。
 
+25. **按考核说明逐条核对与交付补强（2026-12-16，合规性 + 知识可核对性）**：对照考核说明逐条核对后修复 4 个隐患：① README 缺「场景与预期价值」与登录地址/用户名/端口醒目说明 → 文首新增「运行环境与登录信息」与「考核要求对照」表，第一章改为「场景与预期价值」；② 凭据占位变量名不一致（`.env.example` 的 `MODEL_API_KEY` / `OCTOBUS_BOOTSTRAP_ADMIN_TOKEN` 与 README / `setup-octobus.sh` 的 `$DEEPSEEK_API_KEY` / `OCTOBUS_ADMIN_TOKEN` 对不上）→ 统一为 `.env.example` 的 `MODEL_*` / `OCTOBUS_ADMIN_TOKEN`（容器内仍传为 `OCTOBUS_BOOTSTRAP_ADMIN_TOKEN`），README 增加变量映射表并改为 `$MODEL_API_KEY`；③ 规则真源存在「声明但未被脚本消费」风险：`audit_bid_template.py` 原先只读 `rules/vendors.json`，客户词回落到 16 条内置表（服务器没有本机工作台 HTML），且 `load_engine_lists()` 返回三元组第三项实为 note 被当成未使用的 `cats` → 重写为直接读取 `rules/vendors.json` + `rules/clients.json`（合并 393 词），修复解包；`check_typos.py` 接入 `rules/typo.json` 17 条正则（与内置探针按位置去重）；`server_selfcheck.py` 增加 5 份规则 JSON 与 `engine/upload-server.js` 内联表逐项一致性校验（实测「规则 5/5 可解析｜引擎内联表同步 5/5」，不一致即 EXIT 1）；④ 规则元数据含个人姓名/本机内部路径 → 中性化为项目组与仓库内消费点；根 `SKILL.md` 脚本数 26→27。另：README §四新增「知识与判据」小节，逐条列判据/失效误判经验/真实数据提炼/非显然取舍/规则→代码消费点；工作树与 git 历史全量 blob 扫描明文密钥 0 命中。验证：`tests/test_scripts.py` 12/12、`server_selfcheck.py` 通过、`node --check` 通过、skill 46 文件与服务器逐字节同步。
 ## 六、授权与数据边界（禁止商用）
 
 **授权**：见 `LICENSE`（中英双语）——仅限考核评估用途，**禁止商用**、再分发、衍生作品或生产部署；未经作者事先书面授权，不得用于任何商业目的。
 
 **仓库数据边界**：仓库与服务器 `skills/bidding-tendering/` 是同一份**完整审核子集**（46 文件，md5 逐字节一致，含审核语义版 `SKILL.md`）。`rules/*.json` 为真实审核规则词表（不脱敏，属检查规则）；`references/`、`scripts/` 中保留审核判据说明与历史案例注释（可能含少量真实项目/产品名，仅作判据上下文），但**不含真实标书正文与真实审核报告内容**；仓库内无 API Key、服务器密码或 OctoBus token；服务器公网地址仅出现在第八章可直接复制的运维/提交说明中；`.env`、`private-config/`、`private-output/`、`output/`、`*.pdf`、`*.docx` 已 gitignore。
+
+**凭据占位口径**：仓库只提供 `.env.example` 模板，所有敏感值均为 `replace-with-...` 占位（模型 Key、agent-compose Bearer Token、OctoBus 管理令牌）；真实 `.env` 被 `.gitignore` 排除，模型 Key 只注入 daemon 环境（真实 Key 不进 guest），服务器 SSH 密码/私钥不入库。提交前对工作树跟踪文件与 git 历史全部 blob 做模式扫描（私钥头、`sk-...`、`ghp_...`、`AKIA...`、`Bearer <字面量>`）**0 命中**。
 
 **敏感数据口径**：
 - **客户名/友商名/废标词清单不是敏感数据**，而是审核用的**候选检查词表**（用于排查标书里是否引用了不该出现的客户名/竞品名，或截止/密封/盖章等废标词）；服务器 `private.json`（395 客户 / 92 友商 / 6 废标词）与 skill 的 `rules/*.json`（仓库与服务器同源）**原样保留、不脱敏**，否则审核会失效。
@@ -244,6 +353,7 @@ sudo bash ops/setup_cleanup_cron.sh
 | service→instance→capset 显式方法 | `octobus service list` / `instance list` / `capset list-methods bid-audit-agent \| grep -c MethodFullName` | service `bid-audit`、instance `bid-audit-1` running、capset `bid-audit-agent`，显式方法 **10 个** |
 | 经 OctoBus 调用 + 审计日志 | `octobus logs --tail 200 \| grep -o '"method":"[^"]*"' \| sort \| uniq -c \| sort -rn \| head` | 实测可见 `RunFullReview` / `VerifyEvidence` / 各 `Check*` 的 `grpc_code: OK` 记录（§8.6） |
 | 不对外发端口 | 在本机（不是服务器）：`nc -vz -G 4 60.205.190.4 22/7410/9000` | 22 通；7410、9000 `Operation timed out`（§8.7） |
+| 仓库无明文密钥、凭据占位 | 本机：`git grep -nE 'BEGIN .*PRIVATE KEY|sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}'` + git 历史 blob 扫描；查看 `.env.example` | 0 命中；`.env.example` 仅 `replace-with-...` 占位，真实 `.env` 已 gitignore（§六） |
 | 重启自恢复 | `docker restart octobus agent-compose-daemon` 后重复检查 | 两 daemon Up，`status OK`、项目/触发器仍在、`services:1 status:ok`、10 方法仍在（§8.7） |
 | 业务闭环 | §8.4 手动触发/单次运行 → 查看 `scheduler runs` / `logs` | 触发→取数→能力调用→模型判断→报告→留痕全链路成功 |
 | 至少一处能力经 OctoBus | §8.6 审计日志 | 每轮都有多条经 capproxy→OctoBus 的 gRPC OK 调用记录 |

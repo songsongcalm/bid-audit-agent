@@ -27,65 +27,30 @@ upload-server.js（1457 行，端口 8787）  ← 增强服务（可选）
 **浏览器模式**（默认）：零依赖、双击 HTML 即用、关页面即无。支持 docx/docm/pdf/txt/md。
 **服务模式**（增强）：引用本地大文件路径 / PDF>40MB / .doc 旧格式时用，需 `node upload-server.js`。
 
-## 规则真源：`rules/*.json` → 两端注入（2026-10-30 立）
+## 规则真源：`rules/*.json` → 脚本直读 + 引擎内联表校验
 
 **为什么改**：竞品词表原先存三处（HTML `BG_VENDORS` / `upload-server.js` `SERVER_VENDORS` / Python `VENDORS_FALLBACK`），
-各自演化；历史上已出过「服务端 68 / 前端 92」不一致的事故。用户原话：「每次审核的结果都不可控」。
+各自演化；历史上已出过「服务端 68 / 前端 92」不一致的事故。现在 5 份 JSON 是唯一真源，且每条都有仓库内可核对的消费点：
 
-**现在的机制**：
+| 真源文件 | 内容 | 消费点（仓库内） |
+|---|---|---|
+| `rules/vendors.json` | 竞品厂商 90（含我方品牌排除表 `my_brands_excluded`） | `scripts/audit_bid_template.py` 的 `_load_rules_vendors()` 直接读取；`engine/upload-server.js` 的 `SERVER_VENDORS` 内联表由 `scripts/server_selfcheck.py` 校验一致 |
+| `rules/clients.json` | 客户：行业精选 77（带 sector+简称）/ 简称扩展 4 / 全量 254 | `scripts/audit_bid_template.py` 的 `_load_rules_clients()` 直接读取并合并为扫描词表；`SERVER_CLIENT_SALES` 由自检校验一致 |
+| `rules/products.json` | 我司产品线 8 组 | `engine/upload-server.js` 的 `SERVER_PRODUCTS`（`detectProducts` 使用），自检校验一致 |
+| `rules/categories.json` | 无关产品品类 23 | `engine/upload-server.js` 的 `PRODUCT_CATEGORIES`（材料混用 A3 检测），自检校验一致 |
+| `rules/typo.json` | 文字硬伤 17（含探针E 3 条） | `scripts/check_typos.py` 的 `load_typo_rules()` 直接读取；`engine/upload-server.js` 的 `typoLib` 由自检校验一致 |
 
-```
-skills/bidding-tendering/rules/vendors.json     ← 唯一真源（90 家，含 my_brands_excluded）
-        │
-        ├── gen-engine-rules.js  →  bidding-check-workspace.html 的 BG_VENDORS
-        │                          upload-server.js 的 SERVER_VENDORS
-        └── audit_bid_template.py 直接读 json（不再靠正则从 2.2MB HTML 捞）
-```
-
-```bash
-NODE=$(ls -d ~/.workbuddy/binaries/node/versions/*/bin/node | sort -V | tail -1)
-cd ~/WorkBuddy/招投标Skill
-"$NODE" gen-engine-rules.js --check    # 审核前：校验两端与真源一致（不一致退码 1）
-"$NODE" gen-engine-rules.js            # 改完 rules 后：注入两端（自动备份 *.bak-rules-<时间戳>）
-```
+**一致性由 S0 自检保证**：`scripts/server_selfcheck.py` 在每次全量审核前校验 5 份 JSON 可解析且非空，
+并把 `engine/upload-server.js` 内联表与真源逐项比对（实测输出「规则 5/5 可解析｜引擎内联表同步 5/5」）；
+不一致即 EXIT 1，审核不启动——避免“规则声明了但没进代码”。
 
 **三条纪律**：
-1. **改词表只改 `rules/vendors.json`**，然后跑生成器；手改 HTML/JS 会被下次生成覆盖。
-2. **报告会自带「词表口径」行**（`audit_bid_template.py` 输出），写明本次用了几家、来自哪份；回落内置表会打 ⚠️ 告警，不再静默降级。
-3. 生成器拒绝三种情况：真源缺文件 / 词表为空 / 词表里含我方品牌（`my_brands_excluded`）——避免把自家报成竞品。
-
-**规则真源现状（2026-10-30，5 个文件 → 两端 12 个常量块）**
-
-| 真源文件 | 内容 | 生成的块（HTML / server） |
-|---|---|---|
-| `vendors.json` | 竞品厂商 90（含我方品牌排除表） | `BG_VENDORS` / `SERVER_VENDORS` |
-| `products.json` | 我司产品线 8 组 | `BG_PRODUCTS` / `SERVER_PRODUCTS` + **`BG_QT_KWS`（由 kws 并集派生，不再单独维护）** |
-| `clients.json` | 客户：行业精选 77（带 sector+简称）/ 简称扩展 4 / 飞书全量 254 | `BG_CLIENTS` / `BG_CLIENT_ALIAS_EXT` / `SERVER_CLIENT_SALES` |
-| `categories.json` | 无关产品品类 23 | `BG_CATEGORIES` / `PRODUCT_CATEGORIES` |
-| `typo.json` | 文字硬伤 17（含探针E 3 条） | `typoLib` ×2 |
+1. **改词表只改 `rules/*.json`**，同步引擎内联表后跑 `server_selfcheck.py` 验证；不要手改 HTML/JS 里的数组。
+2. **报告会自带「词表口径」行**（`audit_bid_template.py` 输出），写明本次用了几家/多少条、来自哪份；回落内置表会打 ⚠️ 告警，不再静默降级。
+3. 引擎内联表校验拒绝三种情况：真源缺文件 / 词表为空 / 引擎与真源条目不一致——避免把自家报成竞品或两端结论对不上。
 
 > 客户三类不是"重复"，是三种用途：行业精选用于按行业扫 + 简称命中，飞书全量用于认客户全称。
 > 它们现在**同一份 json 的三个字段**，改一处不会漏另一处。
-
-**审前自检（一条命令，会自愈）**：
-
-```bash
-cd ~/WorkBuddy/招投标Skill && "$(ls -d ~/.workbuddy/binaries/node/versions/*/bin/node | sort -V | tail -1)" bidguard-selfcheck.js --fix
-```
-
-它依次跑：5 个规则文件齐备 → `gen-engine-rules.js --check`（12 块两端一致，**漂移则自动重跑生成器**）→ `engine-consistency-test.js`（评分链路功能一致）。
-
-**已验证的确定性闭环**（2026-10-30 实测）：
-
-```
-改 vendors.json 加一家  → --check 退出码 1（立刻报漂移）
-                        → 生成器  → HTML 1 处 / server 1 处 都出现
-                        → 撤回复原 → 两端归零、--check 退出码 0
-```
-
-**为什么不再需要"双端同改"**：数据类规则全部由生成器注入（改一处即三处生效）；
-**逻辑类**（`bgLocal.analyze()` ↔ `/api/check`）仍是两套实现，但由 `engine-consistency-test.js` 守护
-（当前 9 个函数签名一致、两组 fixture 输出一致）。**逻辑合并代价远大于收益，用测试守护是更划算的确定性。**
 
 ## 启动方法
 
@@ -189,7 +154,7 @@ ca = (s.match(/（/g)||[]).length; cb = (s.match(/）/g)||[]).length;
 
 **⚠️ summary 计数必须在所有 p0.push 之后**——本轮踩坑：`analyze()` 里 summary 先算、合规条目后 push → `danger` 计数少 7 条。
 
-**⚠️ 词表一致性由生成器保证，不要手抄**：所有数据类规则只在 `rules/*.json`，`node gen-engine-rules.js` 注入两端 12 个块（方向固定为 **rules → 两端**）。旧的 `sync-engine-lists.js`（HTML→server 反抄）已于 2026-10-30 废止并移入回收站——反抄方向本身就是漂移来源。**改完必须重启服务进程**（源码改动不会热加载），否则会出现「同步了但没生效」。
+**⚠️ 词表一致性由 S0 自检保证，不要手抄**：所有数据类规则只在 `rules/*.json`；本仓库中脚本直接读取真源、引擎内联表由 `server_selfcheck.py` 校验一致。旧的 `sync-engine-lists.js`（HTML→server 反抄）已于 2026-10-30 废止——反抄方向本身就是漂移来源。**改完必须重启服务进程**（源码改动不会热加载），否则会出现「同步了但没生效」。
 
 **⚠️ "词表条目数相等 ≠ 内容相等"**：本轮校验踩坑——用 `split(',')` 粗数两个对象数组的条目数都是 272 却长短不一：`CLIENT_ORGS`/`BG_CLIENTS` 是**对象数组**，必须解析出 `full + kws` 再逐项 diff；厂商表才适合按逗号数。**校验脚本要按数据结构写，别用一把尺子量所有表**。
 
@@ -239,7 +204,7 @@ ca = (s.match(/（/g)||[]).length; cb = (s.match(/）/g)||[]).length;
 - **`typoLib` 错字疫苗库 + 文字硬伤五探针（A 错字串 / B 衍字 / C 双标点 / D 符号配平 / E 语法搭配型，含成对符号编号剔除）** ← 2026-09-10 新增·终审扩至五组，两端同步
 - **`certRfpKw` 资质触发词表 + `riskWords` 风险词表** ← 2026-09-10 误报治理，两端同步（触发词只放专有全称/第一人称短语）
 - **`SERVER_VENDORS`/`BG_VENDORS` + `CLIENT_ORGS`/`BG_CLIENTS` + `SERVER_CLIENT_SALES`/`__CLIENT_SALES__` + `PRODUCT_CATEGORIES`/`BG_CATEGORIES` + `CLIENT_ALIAS_EXT`/`BG_CLIENT_ALIAS_EXT` + `BG_QT_KWS` + `scanComplianceServer`/`scanCompliance`** ← 2026-09-10 材料混用三类扫描，两端同步
-- **两端词表生成器 `gen-engine-rules.js`** ← 2026-10-30 取代 `sync-engine-lists.js`；服务端与浏览器端所有规则常量**只由它从 `rules/*.json` 生成**，都不手改
+- **规则真源 `rules/*.json`** ← 5 份 JSON 为唯一真源；本仓库由 `audit_bid_template.py`/`check_typos.py` 直读，`server_selfcheck.py` 校验引擎内联表一致，不手改数组
 
 ## 🚨 能力同步铁律（用户 2026-09-10 明确要求，长期有效）
 
@@ -251,7 +216,7 @@ ca = (s.match(/（/g)||[]).length; cb = (s.match(/）/g)||[]).length;
 **完成定义（缺一不算完成）**：
 - 两端语法校验通过（提取 `<script>` 块 → `node --check`）
 - **实跑两端比对，逐条一致**：服务端走 HTTP，前端用 node `vm` 沙箱加载 `bgLocal.analyze()`
-- 词表类内容**由 `rules/*.json` 生成**（`node gen-engine-rules.js`，rules → 两端），**不手抄**；改完**重启服务进程**
+- 词表类内容**以 `rules/*.json` 为真源**，脚本直读 + 自检校验引擎内联表，**不手抄**；改完**重启服务进程**
 - **比对要落到 p0 逐条 diff**（双向差集为空才算过）——只看 `danger` 数会被"两端都 0"骗过
 - 若渲染层按类型/等级分组（导出报告 / 页面报告 / 竞品页 3 处），新增类别要同步接上，否则命中了也不显示
 - 最后跑 `skill_audit.py` 收尾

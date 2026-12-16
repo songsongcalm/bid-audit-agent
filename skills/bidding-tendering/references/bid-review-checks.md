@@ -120,7 +120,7 @@ grep -nE "极其[^重]|待定|风险识，|涉及到|作为为|着着|析安全|
 
 **⚠️ 重要更新（2026-09-10 晚）：上述四探针已内置进审核引擎与工作台，不必再手工 grep。**
 
-- **服务端**：`~/WorkBuddy/招投标Skill/upload-server.js` 的 `检查报告` 区新增「文字硬伤扫描」段，产出 `report.typos` / `report.typoCount`，并以 `文字硬伤：xxx` 前缀写入 `report.p0`（warn 级）。
+- **服务端**：`engine/upload-server.js` 的 `检查报告` 区新增「文字硬伤扫描」段，产出 `report.typos` / `report.typoCount`，并以 `文字硬伤：xxx` 前缀写入 `report.p0`（warn 级）。
 - **浏览器版**：`bidding-check-workspace.html` 的 `bgLocal.analyze()` 内已同步同一份逻辑，两条路径实测结果一致（同一份标书均报 9 条 / 定稿 7 条）。
 - **错字疫苗库位置**：`upload-server.js` 中的 `typoLib` 数组 + `bidding-check-workspace.html` 中同名数组，**两处必须同步修改**（改一处会导致浏览器模式与服务模式结果不一致）。新逮到的错字串应追加进两处 `typoLib`，只增不删。
 - **零误报经验（踩过两次）**：成对符号配平探针**必须先把文档编号整体剔除再计数**——`line.replace(/（[\d一二三四五六七八九十]+）/g,'')` 再 `.replace(/(^|[；;：:。、\s])[\d一二三四五六七八九十]+）/g,'$1')`。① 若只按「左括号后是数字」排除，会误杀「（二级）」「（50元以下罚款）」；② 若直接删「数字+）」，会误伤「（7*24）」里的「24）」。**两版误报各 5 处，收紧后才归零**。
@@ -193,7 +193,7 @@ grep -nE "极其[^重]|待定|风险识，|涉及到|作为为|着着|析安全|
 **计数陷阱**：`summary` 必须在**所有 p0.push 之后**统计（国开行本轮踩坑：summary 算在合规扫描前 → danger 计数少 7）。
 
 **⚠️ 两端同步（用户长期铁律：所有审核能力提升必须同步到工作台引擎）**：
-- 词表**只由 `rules/*.json` 生成**（`node ~/WorkBuddy/招投标Skill/gen-engine-rules.js`，rules → 两端），改完**重启服务进程**；旧的 `sync-engine-lists.js` 已废止（2026-10-30 移入回收站）。
+- 词表**以 `rules/*.json` 为唯一真源**（本仓库脚本直读 + `server_selfcheck.py` 校验引擎内联表一致），改完**重启服务进程**；旧的 `sync-engine-lists.js` 已废止（2026-10-30）。
 - **验证必须做 p0 逐条双向 diff，不能只看 danger 数**。国开行实测反例：真实稿两端 `danger` 都是 0，看着"一致"，但前端 12 条 / 服务端 10 条——差异在 `ok`（客户**全称**"新华人寿保险股份有限公司""中国华融资产管理股份有限公司"只有浏览器版靠飞书名单扫得出来）。**danger 相同 ≠ 能力相同**。
 - 校验脚本按数据结构写：`CLIENT_ORGS`/`BG_CLIENTS` 是**对象数组**，粗按逗号数条目数会得到"272 = 272 完全一致"的假结论，必须解析 `full + kws` 后逐项 diff。
 
@@ -265,7 +265,7 @@ node /tmp/test_pos.js    # ④正向注入 12 类真问题 → 应全中
 国开行实测：真实稿 **10 条（3 danger / 7 warn）**、干净样本 **0 条**、注入样本 **10/10 全中**、两端源码 7668 字符**完全一致**。
 
 **落地位置（改一处必须同步三处，用户长期铁律）**：
-- 服务端 `~/WorkBuddy/招投标Skill/upload-server.js` → `deepConsistencyScan()`
+- 服务端 `engine/upload-server.js` → `deepConsistencyScan()`
 - 浏览器端 `bidding-check-workspace.html` → 同名函数（在 `bgLocal.analyze` 内调用）+ `runLocalCheck` 复用
 - Python 单文件体检 `scripts/audit_bid_template.py` → J 组（常量 `INST_WORDS/MODE_TERM_PAIRS/PARAM_ANCHORS/HR_CORE/YEAR_FIELDS`）
 - 改完**必须重启服务进程**（`pkill -f upload-server.js` 再起），否则浏览器模式用新代码、服务模式用旧进程。
