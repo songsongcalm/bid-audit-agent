@@ -206,7 +206,7 @@ grep -nE "极其[^重]|待定|风险识，|涉及到|作为为|着着|析安全|
 
 **工具（已脚本化，不要徒手 grep）**：
 ```bash
-PY=/Users/liqiang/.workbuddy/binaries/python/envs/default/bin/python
+PY=~/.workbuddy/binaries/python/envs/default/bin/python
 $PY scripts/audit_bid_template.py <file.docx> --out 体检报告.md [--client 本项目客户名]
 ```
 九类检查：A1 他厂厂商名 / A2 其他客户名 / A3 无关产品（材料混用三兄弟 → 🔴 废标）· B 占位符体系 · C 批注残留 · D 真实个人信息 · E 时效与过时表述 · F 承诺口径 · G 产品线堆叠 · H 文字硬伤五探针 · I 体量与格式。
@@ -326,7 +326,7 @@ node /tmp/test_pos.js    # ④正向注入 12 类真问题 → 应全中
 
 **脚本（已脚本化，不要徒手 grep）**：
 ```bash
-PY=/Users/liqiang/.workbuddy/binaries/python/envs/default/bin/python
+PY=~/.workbuddy/binaries/python/envs/default/bin/python
 $PY scripts/scan_reuse_contamination.py <受审.docx> \
     --client "本项目客户名,简称" \
     --ref <历史标书1.docx> <历史标书2.docx> ... \
@@ -477,7 +477,7 @@ for k in kws:
 
 **脚本**：
 ```bash
-PY=/Users/liqiang/.workbuddy/binaries/python/envs/default/bin/python
+PY=~/.workbuddy/binaries/python/envs/default/bin/python
 $PY scripts/check_screenshot_evidence.py <投标.docx> \
     --start "技术要求应答" --end "交付要求应答" \
     --kw-file kw.json --out 截图举证核查.md

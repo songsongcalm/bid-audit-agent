@@ -115,7 +115,7 @@ $PY $S/bid_checklist.py 投标.docx --rfp 招标文件.docx --client 客户名 [
 | # | 铁律 | 一句话判据 | 详见 |
 |---|---|---|---|
 | 1 | **先判评审方式** | 综合评分法审"得分优化"；最低价法/竞争性谈判审"满足性 + 形式合规"，**判错方向 = 白审** | Step 0 |
-| 2 | **引擎优先** | 先让引擎出底稿再人精修：工作台 `~/WorkBuddy/招投标Skill/bidding-check-workspace.html`（或 `upload-server.js` :8787） | 核心原则 |
+| 2 | **引擎优先** | 先让引擎出底稿再人精修：工作台 `bidding-check-workspace.html`（本机开发环境；或 `skills/bidding-tendering/engine/upload-server.js` :8787） | 核心原则 |
 | 3 | **AI 代调** | `extract_docx_text.py` 提文本 → `POST /api/check-text`；启服务用 node 绝对路径 + 后台跑 | 核心原则 |
 | 4 | **一票否决 P0 必须先溯源** | 逐条核废标条款；**招标文件没写废标的，一律只能记"失分"**，不许标 P0；时效/签章/报价类须人工看原件 | 第一层 |
 | 5 | **两层检查** | P0 废标 → P1 评分逐条对照（第三层竞品对标已于 2026-11-04 移除：文档承诺但零实现，不挂在审核流程） | 两层模型 |

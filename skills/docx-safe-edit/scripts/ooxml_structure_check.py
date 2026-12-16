@@ -29,7 +29,7 @@ ooxml_structure_check.py — docx 结构合法性预检（防「Word 拒绝打�
       ③ 引用的 media 目标文件必须存在于包内。
 
 用法：
-  PY=/Users/liqiang/.workbuddy/binaries/python/envs/default/bin/python
+  PY=~/.workbuddy/binaries/python/envs/default/bin/python
   $PY ooxml_structure_check.py <文件.docx> [--json]
 
 退出码：0 = 无 E 级问题；1 = 有问题（可作交付前闸门）。

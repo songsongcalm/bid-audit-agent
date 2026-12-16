@@ -62,8 +62,8 @@ upload-server.js（1457 行，端口 8787）  ← 增强服务（可选）
 # 铁律①：必须用 node 绝对路径 —— PATH 里没有 node，`node upload-server.js` 必报
 #        "No such file or directory"。版本目录名带后缀（22.22.2-2），别照抄 start-server.sh 里的旧路径。
 # 铁律②：必须非沙箱 + 后台常驻（沙箱下 macOS 文件选择弹窗被 TCC 拦截；nohup & 会被执行环境回收）
-NODE=$(ls -d /Users/liqiang/.workbuddy/binaries/node/versions/*/bin/node 2>/dev/null | sort -V | tail -1)
-cd /Users/liqiang/WorkBuddy/招投标Skill
+NODE=$(ls -d ~/.workbuddy/binaries/node/versions/*/bin/node 2>/dev/null | sort -V | tail -1)
+cd skills/bidding-tendering/engine
 "$NODE" upload-server.js       # 端口 8787；AI 调用用 run_in_background:true 启动
 ```
 
@@ -73,7 +73,7 @@ cd /Users/liqiang/WorkBuddy/招投标Skill
 本机可访问文件时，AI 直接用 API 出报告，**不必引导用户点浏览器**：
 
 ```bash
-PY=/Users/liqiang/.workbuddy/binaries/python/envs/default/bin/python
+PY=~/.workbuddy/binaries/python/envs/default/bin/python
 # 1) 两份 docx 转文本（含表格行，见 scripts/extract_docx_text.py）
 $PY ~/.workbuddy/skills/bidding-tendering/scripts/extract_docx_text.py <招标.docx> /tmp/rfp.txt
 $PY ~/.workbuddy/skills/bidding-tendering/scripts/extract_docx_text.py <投标.docx> /tmp/bid.txt
@@ -167,7 +167,7 @@ ca = (s.match(/（/g)||[]).length; cb = (s.match(/）/g)||[]).length;
 **🚨 审标 grep 必须用 `-E`（BSD grep 的 `\|` 是字面量，不是"或"）——本轮差点误报"素材洁净"**：macOS 自带 BSD grep 在 BRE 下**不支持 `\|` 交替**，`grep "中邮\|北京银行\|光大银行"` 会把它当成字面字符串去匹配 → **永远 0 命中**。表面结果是"素材洁净 ✅"，实际是**根本没扫**。本轮"非本产品线词 / 跨项目客户名"两项检查就是这样先给出了假阴性，改用 `grep -nE "A|B|C"` 重跑后才看到真实命中（微隔离 8 处，全在业绩案例里，属正当）。
 **自检纪律：凡"应 0 命中"的检查，若真返回 0，必须用一条已知能命中的词做对照 grep 验证命令本身有效**（本轮正是用 `grep -c "青藤"` 得 11 才确认工具没问题、从而发现交替语法写错）。**"没查出来"和"没查"在输出上长得一样——这是审标最危险的一类假阴性。**
 
-**⚠️ 服务要常驻**：agent 会话里 `run_in_background` 起的进程会被**环境回收**（日志显示 BrokenPipe），会话结束即失联。给用户用的正式启动方式是 `~/WorkBuddy/招投标Skill/start-server.sh`（内含端口占用检测 + node 路径动态探测），**必须以非受限方式启动**，否则 macOS 文件选择弹窗被拦截、上传功能不可用。
+**⚠️ 服务要常驻**：agent 会话里 `run_in_background` 起的进程会被**环境回收**（日志显示 BrokenPipe），会话结束即失联。给用户用的正式启动方式是本机开发环境启动脚本 `start-server.sh`（内含端口占用检测 + node 路径动态探测；不在仓库/服务器交付范围），**必须以非受限方式启动**，否则 macOS 文件选择弹窗被拦截、上传功能不可用。
 
 ### P1 评分标准对照
 - **extractCriteria**（4 模式按序匹配）：
@@ -210,8 +210,8 @@ ca = (s.match(/（/g)||[]).length; cb = (s.match(/）/g)||[]).length;
 
 **「以后所有的投标审核能力提升都要同步到工作台的引擎，要不每次都要我告诉你」**——凡是给审核引擎加/改能力（新探针、新词表、新判定、误报治理），**必须同时改两处**：
 
-1. **服务端** `~/WorkBuddy/招投标Skill/upload-server.js`（服务模式入口 `POST /api/check-text`）
-2. **浏览器版工作台** `~/WorkBuddy/招投标Skill/bidding-check-workspace.html` 的 `bgLocal.analyze()`（双击即用的零依赖模式）
+1. **服务端** `skills/bidding-tendering/engine/upload-server.js`（服务模式入口 `POST /api/check-text`）
+2. **浏览器版工作台** `bidding-check-workspace.html`（本机开发环境文件，不随仓库/服务器交付）的 `bgLocal.analyze()`（双击即用的零依赖模式）
 
 **完成定义（缺一不算完成）**：
 - 两端语法校验通过（提取 `<script>` 块 → `node --check`）
@@ -257,11 +257,11 @@ ca = (s.match(/（/g)||[]).length; cb = (s.match(/）/g)||[]).length;
 
 `upload-server.js` 调用 Python 做 PDF 文本提取，必须用 venv：
 ```
-PYTHON = /Users/liqiang/.workbuddy/binaries/python/envs/default/bin/python3
+PYTHON = ~/.workbuddy/binaries/python/envs/default/bin/python3
 ```
 pypdf 只装在此 venv；裸 managed python 无 pypdf，PDF 会静默提取失败。装包：
 ```bash
-/Users/liqiang/.workbuddy/binaries/python/envs/default/bin/pip install <pkg>
+~/.workbuddy/binaries/python/envs/default/bin/pip install <pkg>
 ```
 
 ## 全角字符丢失防护

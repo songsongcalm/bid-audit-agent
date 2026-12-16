@@ -32,14 +32,15 @@ audit_bid_template.py —— 投标文件 / 投标模板「单文件通用体检
 用法：
   python3 audit_bid_template.py <file.docx> [--out report.md] [--client 本项目客户名]
                                 [--rfp 招标文件.docx] [--lines /tmp/xx.txt] [--no-engine-list]
-词表优先读取 skill 内 rules/*.json 真源（vendors/clients），取不到才回落到本机审核工作台或内置精简表，
+词表优先读取 skill 内 rules/*.json 真源（vendors/clients），取不到才回落到本机审核工作台（可选，经环境变量
+BID_AUDIT_WORKSPACE_HTML 指定路径）或内置精简表，
 保证换机不崩；任何回落都会打印警告并把词表口径写进报告。
 """
 import sys, os, re, zipfile, argparse, collections
 from lxml import etree
 
 W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
-WORKSPACE_HTML = os.path.expanduser("~/WorkBuddy/招投标Skill/bidding-check-workspace.html")
+WORKSPACE_HTML = os.environ.get("BID_AUDIT_WORKSPACE_HTML", "")  # 可选：本机工作台 HTML（不在仓库内）
 
 # ---------- 判例锚定表（experience_index 靠这里把「文档里的判据」认成「脚本里的规则」） ----------
 # 只写代码号 → 判例 ID 的映射，代码本体在下方各处；新增检查项时必须同步登记，

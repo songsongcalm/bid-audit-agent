@@ -14,7 +14,7 @@ docx 文本提取（供审标 / BidGuard 引擎喂料用）
 - 输出每段一行，保留顺序，便于 grep 定位行号
 
 用法（⚠️ 必须用带 lxml 的 venv python，系统 python3 与 managed 3.13.12 裸环境都没装 lxml，2026-09-10 实际踩过）：
-    PY=/Users/liqiang/.workbuddy/binaries/python/envs/default/bin/python3
+    PY=~/.workbuddy/binaries/python/envs/default/bin/python3
     $PY extract_docx_text.py <input.docx> [output.txt]
     # 不给 output 时打印到 stdout
 

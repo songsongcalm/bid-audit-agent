@@ -7,8 +7,8 @@ check_star_consistency.py · 星号条款字形兼容的一致性校验
 
 为什么需要它（2026-11-04 中央国债实测）
     星号实质性条款在四处各实现了一遍，全都只认 `★`：
-      ① ~/WorkBuddy/招投标Skill/upload-server.js
-      ② ~/WorkBuddy/招投标Skill/bidding-check-workspace.html
+      ① skills/bidding-tendering/engine/upload-server.js
+      ② bidding-check-workspace.html（本机开发工作台，可选）
       ③ bidding-tendering/scripts/bid_checklist.py
       ④ review_bid.py 的 S3 调用（不传技术需求书）
     结果：需求书有 136 行半角 `*`，引擎报「★ 0 处」，整块实质性条款从未被检查。
@@ -39,13 +39,16 @@ import re
 import sys
 from pathlib import Path
 
-HOME = Path.home()
+SKILL_DIR = Path(__file__).resolve().parent.parent
 TARGETS = [
-    ("引擎 server", HOME / "WorkBuddy/招投标Skill/upload-server.js", "js"),
-    ("审核工作台", HOME / "WorkBuddy/招投标Skill/bidding-check-workspace.html", "js"),
-    ("审标清单脚本", HOME / ".workbuddy/skills/bidding-tendering/scripts/bid_checklist.py", "py"),
-    ("唯一入口", HOME / ".workbuddy/skills/bidding-tendering/scripts/review_bid.py", "py"),
+    ("引擎 server", SKILL_DIR / "engine" / "upload-server.js", "js"),
+    ("审标清单脚本", SKILL_DIR / "scripts" / "bid_checklist.py", "py"),
+    ("唯一入口", SKILL_DIR / "scripts" / "review_bid.py", "py"),
 ]
+# 浏览器工作台不在仓库内；本机校验时用环境变量指定路径（可选）
+_ws = os.environ.get("BID_AUDIT_WORKSPACE_HTML", "")
+if _ws:
+    TARGETS.insert(1, ("审核工作台", Path(_ws), "js"))
 
 # 规格检查项：名称 → 判定函数
 def _has_three_forms(src: str) -> bool:
@@ -152,7 +155,7 @@ def main() -> int:
         print("❌ %d 处不一致 —— 星号条款会在不同环节得出不同结论，必须改全再交付" % len(bad))
         print("\n规格：\n" + SPEC)
         return 1
-    print("✅ 四处口径一致")
+    print("✅ 口径一致（已校验 %d 处；工作台不在仓库内，可用 BID_AUDIT_WORKSPACE_HTML 指定后一并校验）" % len(rows))
     return 0
 
 

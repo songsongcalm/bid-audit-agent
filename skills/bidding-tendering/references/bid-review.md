@@ -11,7 +11,7 @@
 
 **审标只有一个入口**：`scripts/review_bid.py`。**参数不同 = 场景不同**，不要一条条手敲子脚本
 （手敲必漏步，且事后说不清跑了哪些；2026-10-26 嘉实实测：靠记忆挑着跑，V1/V2/V3 每轮漏的项都不同）。
-命令里 `$PY` = `/Users/liqiang/.workbuddy/binaries/python/envs/default/bin/python`，
+命令里 `$PY` = `~/.workbuddy/binaries/python/envs/default/bin/python`，
 `$S` = `~/.workbuddy/skills/bidding-tendering/scripts`。
 
 | 场景 | 就这么跑（唯一入口，参数不同） | 跑完人还要做什么 |
@@ -71,8 +71,8 @@
 
 | # | 位置 | 实现方式 | 2026-11-04 状态 |
 |---|---|---|---|
-| 1 | `~/WorkBuddy/招投标Skill/upload-server.js` | `filter(l => l.includes('★'))` | 已改 `isStarClauseLine()`，兼容 ★/＊/*，排除 7*24 |
-| 2 | `~/WorkBuddy/招投标Skill/bidding-check-workspace.html` | 同一段逻辑内联在 JS 里 | 已同步 |
+| 1 | `skills/bidding-tendering/engine/upload-server.js` | `filter(l => l.includes('★'))` | 已改 `isStarClauseLine()`，兼容 ★/＊/*，排除 7*24 |
+| 2 | `bidding-check-workspace.html`（本机开发工作台，不随仓库交付） | 同一段逻辑内联在 JS 里 | 已同步 |
 | 3 | `bidding-tendering/scripts/bid_checklist.py` | `re.findall(r'[★]', rfp_txt)` | 已改 `star_clause_count()` |
 | 4 | `review_bid.py` S3 调用 | **只传 `--rfp`，不传技术需求书** | 已加 `--tech`，S3 现在同时统计两个文件 |
 
@@ -108,7 +108,7 @@
 
 | 资产 | 位置 | 用途 |
 |------|------|------|
-| **工作台（浏览器）** | `~/WorkBuddy/招投标Skill/bidding-check-workspace.html` | 双击即用，纯浏览器本地解析 docx/docm/pdf/txt/md；自动抽评分标准、章节匹配、销售/客户匹配、生成报告并存档 |
+| **工作台（浏览器）** | `bidding-check-workspace.html`（本机开发环境文件，不随仓库/服务器交付） | 双击即用，纯浏览器本地解析 docx/docm/pdf/txt/md；自动抽评分标准、章节匹配、销售/客户匹配、生成报告并存档 |
 | **本地服务（增强）** | 同目录 `upload-server.js`（端口 8787） | 引用本地大文件 / PDF>40MB / .doc 旧格式时更快更稳；提供 `/api/parse-rfp`、`/api/check`、`/api/extract-text` 等接口 |
 | **飞书销售-客户映射** | 内联在 HTML 的 `window.__SALES_CLIENTS__ / __CLIENT_SALES__ / __CLIENT_ALIASES__` | 招标人/项目名自动反查销售与客户（已与飞书「团队项目分配列表」同步，只读不改线上） |
 
