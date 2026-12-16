@@ -236,15 +236,24 @@ while :; do
     echo "   ⏳ 模型判读中… 已等待 ${ELAPSED}s（上限 ${TIMEOUT}s）" >> "$LOG"
   fi
   if collect; then write_state ok; exit 0; fi
-  # 内存守卫：3.5G 小内存机器上判读进程偶发吃满内存 + swap（把整机拖到 SSH 都卡住）：
-  # 可用内存 < 350MB 或 swap 余量 < 300MB 时先杀掉本轮沙箱保住主机，并如实报 memory_guard
+  # 内存守卫：3.5G 小内存机 + 4G swap。真正危险的是「可用内存和 swap 余量都见底」把整机拖死
+  # （04:00 实测事故：swap 3.9/4G 用尽 + 可用内存 70MB，整机换页抖动、SSH 近乎无响应）；
+  # 只看 MemAvailable 会把 swap 还有大量余量的正常波动误杀（2026-12-16 10:29 实测：
+  # 可用内存 93MB 但 swap 余量 3.64GB 仍被终止）。因此：可用内存 < 350MB 且（无 swap 或
+  # swap 余量 < 1GB）才杀沙箱；可用内存偏低但 swap 尚有余量时只打告警、继续观察。
   read -r MA SWF SWT < <(awk '/^MemAvailable:/{a=$2} /^SwapFree:/{f=$2} /^SwapTotal:/{t=$2} END{print a+0, f+0, t+0}' /proc/meminfo 2>/dev/null)
-  if [ "${MA:-999999}" -lt 350000 ] || { [ "${SWT:-0}" -gt 0 ] && [ "${SWF:-0}" -lt 300000 ]; }; then
-    SID=$($AC inspect run "$RUN_FULL" 2>/dev/null | sed -n 's/^[[:space:]]*"sandbox_id": "\([a-f0-9]*\)".*/\1/p' | head -1)
-    [ -n "$SID" ] && docker rm -f "agent-compose-${SID:0:12}" >/dev/null 2>&1
-    echo "⚠️ 内存守卫触发：服务器可用内存 ${MA}kB / swap 余量 ${SWF}kB，已终止本轮沙箱保护主机（多为标书过大或模型上游卡住）" >> "$LOG"
-    write_state memory_guard
-    exit 1
+  MA=${MA:-999999}; SWF=${SWF:-0}; SWT=${SWT:-0}
+  if [ "$MA" -lt 350000 ]; then
+    if [ "$SWT" -eq 0 ] || [ "$SWF" -lt 1000000 ]; then
+      SID=$($AC inspect run "$RUN_FULL" 2>/dev/null | sed -n 's/^[[:space:]]*"sandbox_id": "\([a-f0-9]*\)".*/\1/p' | head -1)
+      [ -n "$SID" ] && docker rm -f "agent-compose-${SID:0:12}" >/dev/null 2>&1
+      echo "⚠️ 内存守卫触发：服务器可用内存 ${MA}kB 且 swap 余量 ${SWF}kB（均已见底），已终止本轮沙箱保护主机（多为标书过大或模型上游卡住）" >> "$LOG"
+      write_state memory_guard
+      exit 1
+    fi
+    if [ $((i % 4)) -eq 0 ]; then
+      echo "   ⚠️ 可用内存 ${MA}kB 偏低，但 swap 余量 ${SWF}kB，暂不终止（继续观察）" >> "$LOG"
+    fi
   fi
   if [ $((i % 4)) -eq 0 ]; then
     ST=$($AC inspect run "$RUN_FULL" 2>/dev/null | sed -n 's/^[[:space:]]*"status": "\([a-z_]*\)".*/\1/p' | head -1)
@@ -306,7 +315,7 @@ while :; do
   case "$ST" in
     ok) break ;;
     memory_guard)
-      echo "❌ 阶段二因服务器内存告急被保护性终止（STATUS=memory_guard）：判读进程占用过高，已杀掉沙箱保住主机"
+      echo "❌ 阶段二因服务器内存与 swap 余量同时告急被保护性终止（STATUS=memory_guard）：判读进程占用过高，已杀掉沙箱保住主机"
       echo "   多为标书过大或模型上游卡住；可换小一点的标书重试，或换更大内存的服务器（BID_AUDIT_HOST=…）"
       exit 1 ;;
     ''|starting)
