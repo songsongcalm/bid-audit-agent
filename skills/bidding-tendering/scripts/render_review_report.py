@@ -469,7 +469,7 @@ def check_manual(manual: Path, draft_text: str = "") -> list[str]:
 # ⑧ P0 结论溯源闸：泛化位置词 / 可定位锚
 _VAGUE_LOC = {"全文", "详见底稿", "见底稿", "若干处", "多处", "未标注", "待补", "无", "-", "—", "N/A"}
 _LOC_ANCHOR = re.compile(
-    r"P\s*\d+|第\s*\d+|\d+\.\d+|\d+\s*[页章节条]|附件|附表|封面|投标函|"
+    r"P\s*\d+|L\s*\d+|S\s*\d+|第\s*\d+|\d+\.\d+|\d+\s*[页章节条]|附件|附表|封面|投标函|"
     r"偏离表|承诺函|资格声明|清单|表\s*\d+|图\s*\d+")
 
 
@@ -1115,14 +1115,17 @@ def main() -> int:
     if a.check_only:
         _blocks = split_sections(read(concl))
         _draft_txt = read(draft) if draft.exists() else ""
+        _require_scope = "本次不在审查范围" in _draft_txt
+        _require_images = any(k in _draft_txt for k in ("图内", "OCR", "图片", "截图举证"))
         sec_fatal, sec_warn = check_sections(
             _blocks.get("章节", ""), parse_meta(_blocks.get("元信息", "")),
-            "本次不在审查范围" in _draft_txt)
+            _require_scope, _require_images)
         for w in sec_warn:
             print("⚠️  " + w)
         errs = (sec_fatal + check_draft(draft)
-                + check_conclusion_selfconsistency(concl)
                 + check_manual(manual, read(draft) if draft.exists() else "")
+                + check_p0_traceability(_blocks.get("整改清单", ""))
+                + check_conclusion_selfconsistency(concl)
                 + check_ledger_consistency(concl, draft, manual))
         if errs:
             print("⛔ preflight 不通过：")
