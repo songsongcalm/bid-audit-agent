@@ -301,13 +301,13 @@ while :; do
     echo "   ⚠️ SSH 主连接已断开，正在重连（如提示口令请再输入一次；服务器上的判读任务不受影响）..."
     common_ssh_open || { echo "   ⚠️ 重连失败，稍后自动重试…"; continue; }
   fi
-  OUT=$(ssh $SSH_OPTS "$HOST" "printf 'ST=%s\n' \"\$(sed -n 's/^STATUS=//p' /tmp/bid_audit_stage2.state 2>/dev/null)\"; tail -n +$((LAST+1)) /tmp/bid_audit_stage2.out 2>/dev/null" 2>/dev/null) || OUT=""
-  if [ -z "$OUT" ]; then
+  POLL=$(ssh $SSH_OPTS "$HOST" "printf 'ST=%s\n' \"\$(sed -n 's/^STATUS=//p' /tmp/bid_audit_stage2.state 2>/dev/null)\"; tail -n +$((LAST+1)) /tmp/bid_audit_stage2.out 2>/dev/null" 2>/dev/null) || POLL=""
+  if [ -z "$POLL" ]; then
     echo "   ⚠️ SSH 查询失败，任务仍在服务器运行，稍后自动重试…"
     continue
   fi
-  ST=$(printf '%s\n' "$OUT" | sed -n '1s/^ST=//p')
-  NEW=$(printf '%s\n' "$OUT" | tail -n +2)
+  ST=$(printf '%s\n' "$POLL" | sed -n '1s/^ST=//p')
+  NEW=$(printf '%s\n' "$POLL" | tail -n +2)
   if [ -n "$NEW" ]; then
     printf '%s\n' "$NEW"
     LAST=$((LAST + $(printf '%s\n' "$NEW" | wc -l | tr -d ' ')))
